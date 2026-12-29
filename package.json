@@ -1,0 +1,18 @@
+{
+  "name": "nexara",
+  "version": "1.0.0",
+  "description": "NEXARA: Machine Colonies - futuristic online economic strategy game inspired by The Settlers",
+  "main": "server/index.js",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "sim": "node test/sim.js 2 30000"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}

@@ -1,0 +1,21 @@
+[Unit]
+Description=NEXARA game server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/nexara
+Environment=PORT=8130
+Environment=HOST=127.0.0.1
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=3
+User=nexara
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/nexara/data
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
