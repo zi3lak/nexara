@@ -49,6 +49,11 @@ node test/combat.js             # walka, zdobywanie budynków, koniec gry
 PORT=8131 NX_MAX_SPEED=25 node server/index.js &  URL=ws://127.0.0.1:8131/ws node test/e2e.js
 ```
 
-## Wdrożenie
+## Wdrożenie (produkcja: https://nexara.cssltd.ai)
 
-`deploy/nexara.service` (systemd) i `deploy/nginx.conf` (proxy z obsługą WebSocket, długi `proxy_read_timeout`).
+* Host: 188.245.246.208, kod w `/opt/nexara`, usługa systemd `nexara` (użytkownik `nexara`, 127.0.0.1:8130),
+  dane rankingu w `/opt/nexara/data/leaderboard.json`.
+* nginx: `deploy/nginx.conf` → `/etc/nginx/sites-available/nexara.cssltd.ai` (WebSocket `/ws`, `proxy_read_timeout 3600s`).
+* DNS: rekord A `nexara.cssltd.ai` → 188.245.246.208 (Cloudflare, bez proxy) - `deploy/cf_dns.py`.
+* TLS: certbot dns-cloudflare (`/root/.secrets/certbot/cloudflare.ini`), odnawiany automatycznie.
+* Aktualizacja: `./deploy/publish.sh` (rsync + `npm ci` + restart + `nginx -t` + reload), potem `node test/smoke.js`.
