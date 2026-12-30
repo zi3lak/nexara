@@ -74,7 +74,9 @@ Snapshoty idą 5 razy na sekundę z kompresją permessage-deflate, drogi i teryt
 ```bash
 node test/sim.js 2 40000 1234   # headless AI vs AI game / bezgłowa gra AI kontra AI
 node test/combat.js             # combat, capture, game over / walka, zdobywanie, koniec gry
+node test/rules.js              # fair start kits, borders for field workers / równe starty, granice dla pracowników pól
 PORT=8131 NX_MAX_SPEED=25 node server/index.js &  URL=ws://127.0.0.1:8131/ws node test/e2e.js
+PORT=8133 node server/index.js &  URL=ws://127.0.0.1:8133/ws node test/ratelimit.js
 python3 tools/copycheck.py      # no em dashes, no spaced hyphens, no double spaces
 ```
 

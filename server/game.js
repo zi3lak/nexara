@@ -102,7 +102,9 @@ class Game {
       const [cx, cy] = corners[order[i]];
       this.starts.push([cx, cy]);
       // direction towards centre
-      const dx = Math.sign(W / 2 - cx), dy = Math.sign(H / 2 - cy) || 1;
+      // starts on the vertical centre line have no x direction: give them one, point-symmetric to each other
+      // (top centre leans right, bottom centre leans left), so their kit is a diagonal layout like the corners'
+      const dx = Math.sign(W / 2 - cx) || (cy < H / 2 ? 1 : -1), dy = Math.sign(H / 2 - cy) || 1;
       // clear base area
       this.stamp(cx, cy, 5, () => T.GRASS);
       // resource kit (identical for every player, mirrored)
@@ -1002,6 +1004,7 @@ class Game {
       const d = dx * dx + dy * dy; if (d > R * R || d >= bd) continue;
       const t = this.idx(x, y);
       if (this.reservedTiles.has(t)) continue;
+      if (!this.fieldTileOk(b.owner, t, def.job)) continue;
       const ter = this.terrain[t];
       if (def.job === 'harvest' && ter === T.TREE && this.res[t] >= CFG.TREE_GROW) { best = t; bd = d; }
       else if (def.job === 'quarry' && ter === T.ROCK) { best = t; bd = d; }
@@ -1009,6 +1012,12 @@ class Game {
       else if (def.job === 'plant' && ter === T.GRASS && !this.bAt[t] && !this.fAt[t] && !this.rAt[t] && this.plantOk(x, y)) { best = t; bd = d + this.rand() * 4; }
     }
     return best;
+  }
+
+  // field workers may harvest and quarry on their own or neutral land, never on enemy land; planting only on own land
+  fieldTileOk(p, t, job) {
+    const o = this.owner[t];
+    return job === 'plant' ? o === p : (o === p || o < 0);
   }
 
   plantOk(x, y) {
@@ -1032,7 +1041,8 @@ class Game {
         const t = u.target, job = B[b.type].job;
         const ter = this.terrain[t];
         let got = false;
-        if (job === 'harvest' && ter === T.TREE && this.res[t] >= CFG.TREE_GROW) { this.setTer(t, T.GRASS); got = true; }
+        if (!this.fieldTileOk(b.owner, t, job)) { /* border moved while walking: come back empty */ }
+        else if (job === 'harvest' && ter === T.TREE && this.res[t] >= CFG.TREE_GROW) { this.setTer(t, T.GRASS); got = true; }
         else if (job === 'quarry' && ter === T.ROCK) { this.res[t]--; got = true; if (this.res[t] <= 0) this.setTer(t, T.GRASS); }
         else if (job === 'quarry' && ter === T.MOUNT) { got = true; }
         else if (job === 'plant' && ter === T.GRASS && !this.bAt[t] && !this.fAt[t] && !this.rAt[t]) { this.terrain[t] = T.TREE; this.res[t] = 1; this.terrDirty.add(t); }

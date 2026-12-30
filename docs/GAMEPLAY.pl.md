@@ -68,7 +68,7 @@ Gra dwuosobowa zawsze używa mapy 52 × 52, więc sloty od 3 do 6 na tej mapie w
 
 ### 3.4 Startowy zestaw surowców
 
-Każdy start dostaje ten sam zestaw, rozmieszczony względem kwatery głównej i zwrócony w stronę środka mapy. `dx` i `dy` to znaki kierunku do środka (`dy` wynosi 1, gdy start leży na wysokości środka). Dla dwóch startów na pionowej osi mapy `dx` wynosi 0, więc tam zestaw układa się wzdłuż jednej osi.
+Każdy start dostaje ten sam zestaw, rozmieszczony względem kwatery głównej i zwrócony w stronę środka mapy. `dx` i `dy` to znaki kierunku do środka (`dy` wynosi 1, gdy start leży na wysokości środka). Dwa starty na pionowej osi mapy nie mają poziomego kierunku do środka, więc dostają własny: start na górze ma `dx` = 1, a start na dole `dx` = -1. Ich zestawy są przez to ułożone po przekątnej i środkowo symetryczne względem siebie, tak jak zestawy w narożnikach. `test/rules.js` sprawdza dla 2 do 6 graczy i kilku ziaren, że każdy start ma w promieniu 10 pól od kwatery co najmniej 20 pól drzew, 5 pól skał, 10 pól rudy i 10 pól kryształu.
 
 | Element | Przesunięcie środka | Promień |
 |---|---|---|
@@ -266,7 +266,7 @@ Budynki polowe wysyłają swojego pracownika w teren.
 Przebieg cyklu:
 
 1. Pracownik czeka w środku 15 ticków (1,5 s).
-2. Budynek wybiera najbliższe odpowiednie pole w swoim okrągłym zasięgu i je rezerwuje, więc dwóch pracowników nigdy nie bierze tego samego pola. Właściciel pola docelowego nie jest sprawdzany.
+2. Budynek wybiera najbliższe odpowiednie pole w swoim okrągłym zasięgu i je rezerwuje, więc dwóch pracowników nigdy nie bierze tego samego pola. Pole docelowe musi należeć do właściciela budynku albo do nikogo: kombajny i kamieniołomy mogą pracować na własnym i neutralnym terenie, nigdy na terenie wroga, a siewniki sadzą tylko na własnym terenie. Warunek jest sprawdzany ponownie, gdy pracownik dojdzie na miejsce, więc jeśli granica przesunęła się w czasie marszu, wraca z pustymi rękami.
 3. Pracownik idzie tam po dowolnych polach poza wodą z prędkością 0,3 pola na tick (3 pola na sekundę), pracuje przez podany czas i wraca.
 4. Po powrocie produkt trafia na flagę, gdy tylko znajdzie się na niej miejsce.
 

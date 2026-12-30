@@ -481,13 +481,15 @@ There is no build step for the game. `npm run sim` runs `node test/sim.js 2 3000
 |---|---|---|
 | simulation | `node test/sim.js [players] [ticks] [seed]` | headless AI against AI game, progress every 2000 ticks, final time and the largest snapshot size |
 | combat | `node test/combat.js` | attack range, dispatch, cannot attack own building, duels, HQ destruction and victory, kills, capture of an Outpost with ownership and territory transfer |
+| rules | `node test/rules.js` | fair start kits for 2 to 6 players and several seeds, field workers never pick tiles on enemy land, seeders plant only on own land, a 12000 tick AI game still produces |
+| rate limit | `PORT=8133 node server/index.js` and `URL=ws://127.0.0.1:8133/ws node test/ratelimit.js` | at most 40 answers to a burst of 120 messages, before and after a reconnect that adopts the old identity |
 | end to end | `PORT=8131 NX_MAX_SPEED=25 node server/index.js` and `URL=ws://127.0.0.1:8131/ws node test/e2e.js` | tokens, room creation, lobby list, join, AI slot, only the host can start, snapshots, build accepted and rejected, no demolishing of enemy buildings, chat sanitising, reconnect with token, private state after reconnect, AI owns land, surrender, game over with AI winner, leaderboard update |
 | smoke | `node test/smoke.js` | against production over WSS: quick game against an easy AI, snapshots arrive, a build command is accepted |
 | spectate host | `node test/spectate-host.js` | opens an AI against AI room at speed 20 for visual checks and prints its id |
 
 ## 16. Deployment and hosting
 
-- Code: `deploy/publish.sh` copies the repository with `rsync -az --delete` (without `node_modules`, `data` and `.git`) to `/opt/nexara` on the web host, whose address and SSH key are set through the `HOST` and `KEY` variables. On the host it creates the system user `nexara` if needed, runs `npm ci --omit=dev`, prepares `data/`, installs and restarts the systemd unit and, once a certificate exists, installs the nginx site, tests it with `nginx -t` and reloads nginx. It ends with a request to `/api/health`.
+- Code: `deploy/publish.sh` copies the repository with `rsync -az --delete` (without `node_modules`, `data`, `.git`, `art/raw`, `art/jobs` and `promo/work`) to `/opt/nexara` on the web host, whose address and SSH key are set through the `HOST` and `KEY` variables. On the host it creates the system user `nexara` if needed, runs `npm ci --omit=dev`, prepares `data/`, installs and restarts the systemd unit and, once a certificate exists, installs the nginx site, tests it with `nginx -t` and reloads nginx. It ends with a request to `/api/health`.
 - Process: `deploy/nexara.service` runs `/usr/bin/node server/index.js` as user `nexara` with `PORT=8130` and `HOST=127.0.0.1`, restarts after 3 s on exit and is hardened with `NoNewPrivileges`, `ProtectSystem=strict` (only `/opt/nexara/data` writable), `ProtectHome` and `PrivateTmp`.
 - Web server: `deploy/nginx.conf` redirects HTTP to HTTPS except for ACME challenges, serves HTTP/2 over TLS 1.2 and 1.3 with a shared session cache, sets HSTS (one year), `X-Content-Type-Options`, `X-Frame-Options: DENY` and `Referrer-Policy`, proxies `/ws` with the Upgrade headers and one hour timeouts, serves `/assets/` directly from disk with a 7 day cache, and proxies everything else to the Node process.
 - DNS: `deploy/cf_dns.py` creates or updates the A record `nexara.cssltd.ai` through the Cloudflare API, with proxying off (DNS only) and TTL 300. It reads the API token from the certbot credentials file on the host.
@@ -519,7 +521,7 @@ Notes for contributors, taken from the code: territory recomputation scales with
 
 - All game rules are enforced on the server; the client mirror is for display only.
 - Text input (nicknames, room names, chat) is cleaned of control characters and `<` `>` and cut to 18, 32 or 200 characters. The client escapes all text it inserts as HTML.
-- Incoming WebSocket messages are limited to 64 KiB, and each connection to 40 messages per second. The message handler attached when a reconnecting socket adopts an old identity does not apply this per second limit.
+- Incoming WebSocket messages are limited to 64 KiB, and each connection to 40 messages per second. The same rate-limited handler (`bindMessages`) is attached when a reconnecting socket adopts an old identity, and the adopted identity inherits the current rate window, so reconnecting cannot reset or skip the limit. `test/ratelimit.js` sends 120 messages in one burst before and after a reconnect and expects at most 40 answers both times.
 - Static file paths are normalised and confined to `public/` (plus `shared/defs.js`).
 - Tokens are 16 random bytes; client ids are 6 random bytes.
 - nginx adds HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`. The Node process listens on localhost only and runs as an unprivileged user with a read-only system view.

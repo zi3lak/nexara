@@ -220,20 +220,28 @@ function finishGame(r) {
   pushRoom(r);
 }
 
+// one rate-limited message handler for every socket, also after a reconnect takes over an old identity
+const RATE_MAX = 40; // messages per second per client
+function bindMessages(cl, ws) {
+  ws.on('message', (raw) => {
+    if (cl.ws !== ws) return;
+    const now = Date.now();
+    if (now - cl.rateT > 1000) { cl.rateT = now; cl.rate = 0; }
+    if (++cl.rate > RATE_MAX) return;
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || typeof m.t !== 'string') return;
+    handle(cl, m);
+  });
+}
+
 wss.on('connection', (ws, req) => {
   const c = { id: crypto.randomBytes(6).toString('hex'), ws, name: 'Gracz', room: null, pidx: -1, rate: 0, rateT: Date.now(), token: null };
   clients.set(c.id, c);
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
-  ws.on('message', (raw) => {
-    const now = Date.now();
-    if (now - c.rateT > 1000) { c.rateT = now; c.rate = 0; }
-    if (++c.rate > 40) return;
-    let m; try { m = JSON.parse(raw); } catch (e) { return; }
-    if (!m || typeof m.t !== 'string') return;
-    handle(c, m);
-  });
+  bindMessages(c, ws);
   ws.on('close', () => {
+    if (c.ws !== ws) return;
     c.ws = null;
     const r = rooms.get(c.room);
     if (r && r.state === 'lobby') { leaveRoom(c); clients.delete(c.id); if (c.token) tokens.delete(c.token); }
@@ -277,8 +285,10 @@ function handle(c, m) {
           old.ws = c.ws; old.gone = 0; old.name = c.name;
           c.ws.removeAllListeners('message'); c.ws.removeAllListeners('close');
           const ws = old.ws;
-          ws.on('message', (raw) => { let mm; try { mm = JSON.parse(raw); } catch (e) { return; } if (mm && typeof mm.t === 'string') handle(old, mm); });
-          ws.on('close', () => { old.ws = null; old.gone = Date.now(); const r = rooms.get(old.room); if (r) pushRoom(r); });
+          // the adopted identity inherits the current rate window, so a reconnect cannot reset or skip the limit
+          old.rate = c.rate; old.rateT = c.rateT;
+          bindMessages(old, ws);
+          ws.on('close', () => { if (old.ws !== ws) return; old.ws = null; old.gone = Date.now(); const r = rooms.get(old.room); if (r) pushRoom(r); });
           send(old, { t: 'welcome', id: old.id, token: tok, name: old.name });
           const r = rooms.get(old.room);
           if (r) {

@@ -68,7 +68,7 @@ A 2 player game always uses the 52 tile map, so slots 3 to 6 on that map are not
 
 ### 3.4 Starting resource kit
 
-Every start receives the same kit, placed relative to the HQ and turned towards the map centre. `dx` and `dy` are the signs of the direction to the centre (`dy` is 1 when the start is level with the centre). For the two starts on the vertical centre line `dx` is 0, so the kit is laid out along one axis there.
+Every start receives the same kit, placed relative to the HQ and turned towards the map centre. `dx` and `dy` are the signs of the direction to the centre (`dy` is 1 when the start is level with the centre). The two starts on the vertical centre line have no horizontal direction to the centre, so they get one of their own: the top centre start uses `dx` = 1 and the bottom centre start `dx` = -1. Their kits are therefore diagonal and point-symmetric to each other, like the corner kits. `test/rules.js` checks for 2 to 6 players and several seeds that every start has at least 20 tree tiles, 5 rock tiles, 10 ore tiles and 10 crystal tiles within 10 tiles of its HQ.
 
 | Feature | Centre offset | Radius |
 |---|---|---|
@@ -266,7 +266,7 @@ Field buildings send their worker out onto the land.
 The cycle:
 
 1. The worker waits inside for 15 ticks (1.5 s).
-2. The building picks the nearest suitable tile within its circular range and reserves it, so two workers never take the same tile. Ownership of the target tile is not checked.
+2. The building picks the nearest suitable tile within its circular range and reserves it, so two workers never take the same tile. The target tile must belong to the building's owner or to nobody: harvesters and quarries may work on their own and on neutral land, never on enemy land, and seeders plant only on their own land. The check runs again when the worker arrives, so if the border moved while the worker was walking it returns empty handed.
 3. The worker walks there over any non-water tiles at 0.3 tiles per tick (3 tiles per second), works for the listed time, and walks back.
 4. Back inside, the output is placed on the flag as soon as the flag has room.
 
