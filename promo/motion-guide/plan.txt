@@ -1,0 +1,10 @@
+shot              start      end  frames  middle
+arrival           0.000    4.000      96   2.000
+hq                4.000    8.000      96   6.000
+convoy            8.000   12.000      96  10.000
+chain            12.000   16.000      96  14.000
+foundry          16.000   19.500      84  17.750
+march            19.500   23.500      96  21.500
+assault          23.500   27.000      84  25.250
+overview         27.000   30.000      72  28.500
+total: 30.000 s, 720 frames at 24 fps, 1280x720

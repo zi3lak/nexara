@@ -22,7 +22,7 @@ let board = {};
 try { board = JSON.parse(fs.readFileSync(STATS_FILE, 'utf8')); } catch (e) { board = {}; }
 const saveBoard = () => fs.writeFile(STATS_FILE, JSON.stringify(board, null, 1), () => {});
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt', '.woff2': 'font/woff2', '.md': 'text/markdown; charset=utf-8' };
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -34,8 +34,19 @@ const server = http.createServer((req, res) => {
   }
   let file;
   if (p === '/shared/defs.js') file = path.join(ROOT, 'shared', 'defs.js');
-  else { if (p === '/') p = '/index.html'; file = path.join(PUB, path.normalize(p).replace(/^(\.\.[/\\])+/, '')); }
+  else { if (p === '/') p = '/index.html'; else if (p === '/play' || p === '/play/') p = '/play.html'; else if (p === '/docs') { res.writeHead(301, { Location: '/docs/' }); return res.end(); } else if (p.endsWith('/')) p += 'index.html'; file = path.join(PUB, path.normalize(p).replace(/^(\.\.[/\\])+/, '')); }
   if (!file.startsWith(PUB) && !file.endsWith(path.join('shared', 'defs.js'))) { res.writeHead(403); return res.end(); }
+  if (path.extname(file) === '.mp4') {
+    return fs.stat(file, (err, st) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      const head = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400' };
+      if (!m) { res.writeHead(200, { ...head, 'Content-Length': st.size }); return fs.createReadStream(file).pipe(res); }
+      const a = m[1] ? +m[1] : 0, b = m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+      res.writeHead(206, { ...head, 'Content-Range': `bytes ${a}-${b}/${st.size}`, 'Content-Length': b - a + 1 });
+      fs.createReadStream(file, { start: a, end: b }).pipe(res);
+    });
+  }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('404'); }
     res.writeHead(200, {

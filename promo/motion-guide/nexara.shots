@@ -1,0 +1,149 @@
+# NEXARA: Machine Colonies - promo, 30 s, 8 shots, 24 fps (720 frames).
+# Gray shapes are placeholders only. Light, glow, lasers, shields, sound go in the video prompt.
+# Colony: HQ at 0 0, production road east along z=0, enemy bastion at x=90.
+film 1280 720 24
+smooth 2
+keep
+tile 4
+fog 0.004
+sun 35 25
+ground 0.38
+sky 0.70
+
+# ---------- HQ citadel ----------
+cyl hq_base   0 0 0    7 3     0.55
+cyl hq_tower  0 3 0    3.2 11  0.72
+ball hq_dome  0 14.5 0 3.2     0.85
+cyl hq_mast   4 3 -4   0.3 14  0.80
+box pad1      -11 0 6  6 0.4 6 0.50
+box pad2      -11 0 -6 6 0.4 6 0.50
+
+# ---------- roads ----------
+box road1  45 0 0    78 0.06 3.5  0.30
+box road2  0  0 -30  3.5 0.06 46  0.30
+
+# ---------- production row north (z=-10) ----------
+cyl fusion     20 0 -10  4.5 4.5  0.62
+ball fcore     20 4.8 -10 2.2      0.90
+box smelter    32 0 -10  8 6 8    0.56
+cyl chimney    34.5 6 -12.5 1.0 11 0.48
+box chipfab    44 0 -10  9 4 9    0.70
+box dc1        54 0 -10  2.5 7 8  0.40
+box dc2        57.5 0 -10 2.5 7 8 0.40
+box dc3        61 0 -10  2.5 7 8  0.40
+
+# ---------- south row (z=+10) ----------
+box solar1     18 1 9    6 0.2 4  0.30
+box solar2     18 1 14   6 0.2 4  0.30
+pitch solar1 -25
+pitch solar2 -25
+cyl tank1      30 0 10   2.2 6    0.68
+cyl tank2      35 0 10   2.2 6    0.68
+box robotfab   47 0 11   12 8 12  0.52
+box fabdoor    47 0 4.9  5 5 0.2  0.30
+
+# ---------- drones (transport) ----------
+ball d1  0 16 0   0.6 0.92
+ball d2  1 16 1   0.6 0.92
+ball d3  8 3 0    0.6 0.92
+ball d4  26 3 0.6 0.6 0.92
+
+# ---------- combat robots (2.6 m mechs) ----------
+box r1_legs 47 0 11     1.2 1.2 0.7 0.60
+box r1_body 47 1.2 11   1.6 1.0 1.0 0.66
+box r1_head 47 2.2 11   0.7 0.4 0.6 0.85
+group r1 47 0 11  r1_legs r1_body r1_head
+box r2_legs 62 0 -2     1.2 1.2 0.7 0.60
+box r2_body 62 1.2 -2   1.6 1.0 1.0 0.66
+box r2_head 62 2.2 -2   0.7 0.4 0.6 0.85
+group r2 62 0 -2  r2_legs r2_body r2_head
+box r3_legs 62 0 2      1.2 1.2 0.7 0.60
+box r3_body 62 1.2 2    1.6 1.0 1.0 0.66
+box r3_head 62 2.2 2    0.7 0.4 0.6 0.85
+group r3 62 0 2  r3_legs r3_body r3_head
+box r4_legs 60 0 0      1.2 1.2 0.7 0.60
+box r4_body 60 1.2 0    1.6 1.0 1.0 0.66
+box r4_head 60 2.2 0    0.7 0.4 0.6 0.85
+group r4 60 0 0  r4_legs r4_body r4_head
+
+# ---------- enemy bastion ----------
+box bastion   92 0 0   12 5 12   0.48
+turn bastion 45
+cyl turretA   92 5 0   2.0 3     0.70
+cyl pylon1    86 0 -7  0.5 8     0.80
+cyl pylon2    86 0 7   0.5 8     0.80
+
+# ---------- nature ----------
+cyl tr1  -20 0 18  0.5 4  0.40
+ball tc1 -20 5 18  2.4    0.55
+cyl tr2  -26 0 10  0.5 5  0.40
+ball tc2 -26 6 10  2.8    0.55
+cyl tr3   12 0 26  0.5 4  0.40
+ball tc3  12 5 26  2.4    0.55
+cyl tr4   70 0 20  0.5 4  0.40
+ball tc4  70 5 20  2.6    0.55
+ball m1   10 -20 -70  32  0.36
+ball m2   60 -24 -80  36  0.34
+ball m3  120 -20 -50  30  0.36
+
+# ---------- SHOTS ----------
+shot arrival 4                        # 0.0-4.0  descend from the sky onto the colony
+  lens 24
+  cam 50 95 125 -> 28 34 58
+  look 35 0 0
+  ease out
+
+shot hq 4                             # 4.0-8.0  orbit the HQ citadel, two drones lift off
+  lens 28
+  orbit -35 -> 35
+  radius 30
+  height 4 -> 11
+  look 0 8 0
+  move d1 0 16 0 @0.3 -> 9 23 7 @3.8
+  move d2 1 16 1 @0.8 -> -7 21 9 @4
+
+shot convoy 4                         # 8.0-12.0 fly with a cargo drone along the road
+  lens 35
+  move d3 8 3 0 -> 40 3 0
+  follow d3 -7 2.2 5 -> -6 2.6 4.5
+  look d3 4 -0.5 -1
+  move d4 26 3 0.6 -> 50 3 0.6
+  ease linear
+
+shot chain 4                          # 12.0-16.0 crane up past the smelter chimney
+  lens 28
+  cam 28 1.8 3 -> 26 20 8
+  look 33 5 -10 -> 40 9 -10
+  ease inout
+
+shot foundry 3.5                      # 16.0-19.5 foundry door opens, a combat robot walks out
+  lens 40
+  cam 47 2.4 27 -> 47 2.2 20
+  look 47 2.6 8
+  move fabdoor 47 0 4.9 @0.2 -> 47 5.5 4.9 @1.4
+  move r1 47 0 11 @0.8 -> 47 0 2 @3.5
+
+shot march 4                          # 19.5-23.5 low behind the army, marching on the bastion
+  lens 35
+  cam 54 1.6 7 -> 62 1.9 5.5
+  look 92 4 0
+  move r2 62 0 -2 -> 72 0 -2
+  move r3 62 0 2 -> 72 0 2
+  move r4 60 0 0 -> 70 0 0
+  move r1 47 0 2 -> 58 0 1
+  ease linear
+
+shot assault 3.5                      # 23.5-27.0 side view, robots hit the bastion
+  lens 45
+  cam 80 3 24 -> 86 4 19
+  look 88 3.5 0
+  move r2 72 0 -2 -> 80 0 -2
+  move r3 72 0 2 -> 80 0 2
+  move r4 70 0 0 -> 78 0 0
+  ease linear
+
+shot overview 3                       # 27.0-30.0 rise to a top-down view of the whole sector, title
+  lens 24
+  cam 45 45 50 -> 45 125 1
+  look 45 0 0
+  ease inout

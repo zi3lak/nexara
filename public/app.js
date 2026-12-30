@@ -16,7 +16,7 @@
       howto: 'Jak grać', leaderboard: 'Ranking', back: 'Wróć', rooms: 'Lobby online', openRooms: 'Otwarte pokoje', create: 'Utwórz pokój', roomName: 'Nazwa pokoju', maxPlayers: 'Maks. graczy',
       chat: 'Czat', send: 'Wyślij', join: 'Dołącz', watch: 'Oglądaj', noRooms: 'Brak otwartych pokoi. Utwórz własny i zaproś znajomych.', leave: 'Opuść', invite: 'Kopiuj zaproszenie',
       players: 'Gracze', addAI: 'Dodaj AI', speed: 'Prędkość', start: 'Rozpocznij', waiting: 'Czekam aż host rozpocznie grę…', host: 'host', you: 'ty', kick: 'Usuń', ai: 'AI',
-      lobbyState: 'lobby', playingState: 'w grze', overState: 'zakończona', copied: 'Link skopiowany do schowka', connecting: 'Łączenie z serwerem…', connected: 'Połączono z serwerem', disconnected: 'Rozłączono - ponawiam…',
+      lobbyState: 'lobby', playingState: 'w grze', overState: 'zakończona', copied: 'Link skopiowany do schowka', connecting: 'Łączenie z serwerem…', connected: 'Połączono z serwerem', disconnected: 'Rozłączono, ponawiam…',
       road: 'Droga', flag: 'Flaga', demolish: 'Burz', basic: 'Podstawy', prod: 'Przemysł', mil: 'Wojsko', autoroad: 'Automatyczne drogi do nowych budynków',
       paused: 'PAUZA', pop: 'Drony', robots: 'Roboty', land: 'Teren', time: 'Czas',
       hintBuild: 'Kliknij zielone pole, aby postawić: {0}. PPM/Esc anuluje.', hintRoad: 'Kliknij flagę początkową, potem cel drogi. Esc kończy.', hintRoad2: 'Kliknij cel: flagę, drogę lub wolne pole. Esc kończy.', hintFlag: 'Kliknij drogę lub wolne pole, aby postawić flagę.', hintDemolish: 'Kliknij budynek, flagę lub drogę, aby zburzyć.',
@@ -33,7 +33,7 @@
       kicked: 'Zostałeś usunięty z pokoju', spectator: 'Tryb obserwatora', solo: 'Gra solo', reconnected: 'Połączenie przywrócone',
       noBoard: 'Brak wyników. Zagraj pierwszą grę online!',
       goals: 'Cele', g1: 'Zbuduj Kombajn biomasy', g2: 'Zbuduj Kamieniołom krzemianu', g3: 'Zbuduj Rafinerię polimerów', g4: 'Poszerz teren Posterunkiem', g5: 'Kopalnia rudy + Huta stopów', g6: 'Kopalnia kryształów + Fabryka chipów', g7: 'Uruchom Odlewnię robotów AI', g8: 'Zdobądź budynek wroga', g9: 'Wyeliminuj wszystkich rywali',
-      noRoadAuto: 'Nie udało się automatycznie poprowadzić drogi - połącz budynek ręcznie (R).', notConn: 'Brak połączenia drogowego z magazynem!', connectBtn: 'Połącz drogą',
+      noRoadAuto: 'Nie udało się automatycznie poprowadzić drogi. Połącz budynek ręcznie (R).', notConn: 'Brak połączenia drogowego z magazynem!', connectBtn: 'Połącz drogą',
     },
     en: {
       subtitle: 'Machine Colonies', tagline: 'Year 2207. Build an autonomous colony on an alien world: road networks, transport drones, production chains and AI factories. Expand your territory, train combat robots and take control of the sector.',
@@ -42,7 +42,7 @@
       howto: 'How to play', leaderboard: 'Leaderboard', back: 'Back', rooms: 'Online lobby', openRooms: 'Open rooms', create: 'Create room', roomName: 'Room name', maxPlayers: 'Max players',
       chat: 'Chat', send: 'Send', join: 'Join', watch: 'Watch', noRooms: 'No open rooms. Create one and invite friends.', leave: 'Leave', invite: 'Copy invite',
       players: 'Players', addAI: 'Add AI', speed: 'Speed', start: 'Start game', waiting: 'Waiting for the host to start…', host: 'host', you: 'you', kick: 'Remove', ai: 'AI',
-      lobbyState: 'lobby', playingState: 'playing', overState: 'finished', copied: 'Invite link copied', connecting: 'Connecting to server…', connected: 'Connected to server', disconnected: 'Disconnected - retrying…',
+      lobbyState: 'lobby', playingState: 'playing', overState: 'finished', copied: 'Invite link copied', connecting: 'Connecting to server…', connected: 'Connected to server', disconnected: 'Disconnected, retrying…',
       road: 'Road', flag: 'Flag', demolish: 'Demolish', basic: 'Basic', prod: 'Industry', mil: 'Military', autoroad: 'Auto-connect new buildings with roads',
       paused: 'PAUSED', pop: 'Drones', robots: 'Robots', land: 'Land', time: 'Time',
       hintBuild: 'Click a green tile to place: {0}. Right click/Esc cancels.', hintRoad: 'Click the start flag, then the road target. Esc to finish.', hintRoad2: 'Click target: flag, road or free tile. Esc to finish.', hintFlag: 'Click a road or free tile to place a flag.', hintDemolish: 'Click a building, flag or road to demolish.',
@@ -59,10 +59,11 @@
       kicked: 'You were removed from the room', spectator: 'Spectator mode', solo: 'Solo game', reconnected: 'Connection restored',
       noBoard: 'No results yet. Play your first online game!',
       goals: 'Objectives', g1: 'Build a Biomass harvester', g2: 'Build a Silicate quarry', g3: 'Build a Polymer refinery', g4: 'Expand with an Outpost', g5: 'Ore mine + Alloy smelter', g6: 'Crystal mine + AI chip fab', g7: 'Run an AI robot foundry', g8: 'Capture an enemy building', g9: 'Eliminate all rivals',
-      noRoadAuto: 'Could not auto-route a road - connect the building manually (R).', notConn: 'Not connected to a warehouse by road!', connectBtn: 'Connect by road',
+      noRoadAuto: 'Could not auto-route a road. Connect the building manually (R).', notConn: 'Not connected to a warehouse by road!', connectBtn: 'Connect by road',
     },
   };
   let LANG = localStorage.getItem('nx_lang') || ((navigator.language || 'pl').startsWith('pl') ? 'pl' : 'en');
+  { const ql = new URLSearchParams(location.search).get('lang'); if (ql === 'pl' || ql === 'en') { LANG = ql; localStorage.setItem('nx_lang', ql); } }
   const t = (k, ...a) => { let s = (I18N[LANG][k] ?? I18N.en[k] ?? k); a.forEach((v, i) => { s = s.replace('{' + i + '}', v); }); return s; };
   const bname = (type) => B[type][LANG] || B[type].en;
   const gname = (g) => GOODS[g][LANG] || GOODS[g].en;
@@ -459,6 +460,7 @@
     return c.toDataURL();
   }
   const iconCache = {};
+  window.addEventListener('nx-sprites', () => { for (const k in iconCache) delete iconCache[k]; if (renderer && S.W) renderBuildList(); });
   function renderBuildList() {
     const el = $('#blist');
     const tot = S.priv ? S.priv.tot.stock : {};

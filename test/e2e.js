@@ -94,7 +94,7 @@ function client(name, token) {
   await A.cmd({ t: 'surrender' });
   const over = await A.wait((m) => m.t === 'over', 10000).catch(() => null);
   ok(over && over.winner === 2, 'game over, AI declared winner');
-  const lb = await (await fetch('http://127.0.0.1:8131/api/leaderboard')).json();
+  const lb = await (await fetch((process.env.URL || 'ws://127.0.0.1:8131/ws').replace(/^ws/, 'http').replace(/\/ws$/, '') + '/api/leaderboard')).json();
   ok(lb.some((e) => e.display === 'Alice' && e.games >= 1), 'leaderboard updated');
   A.ws.close(); B2.ws.close();
   console.log(fails ? `\n${fails} FAILED` : '\nALL E2E CHECKS PASSED');

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEXARA: Kolonie Maszyn</title>
+<meta name="description" content="NEXARA: futurystyczna strategia ekonomiczna online w duchu The Settlers. Roboty, fabryki AI, logistyka i podbój.">
+<meta name="theme-color" content="#05070c">
+<meta property="og:image" content="https://nexara.cssltd.ai/assets/art/k_hero-1920.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- MAIN MENU -->
+  <section id="scr-menu" class="screen active">
+    <div class="menu-bg"></div>
+    <div class="menu-card">
+      <div class="logo"><span class="logo-mark">◈</span> NEXARA</div>
+      <div class="logo-sub" data-t="subtitle"></div>
+      <p class="tagline" data-t="tagline"></p>
+      <label class="field"><span data-t="nick"></span><input id="nick" maxlength="18" autocomplete="nickname"></label>
+      <div class="menu-grid">
+        <div class="panel-box">
+          <h3 data-t="quick"></h3>
+          <div class="row">
+            <label class="field small"><span data-t="opponents"></span>
+              <select id="q-ais"><option>1</option><option>2</option><option>3</option></select></label>
+            <label class="field small"><span data-t="difficulty"></span>
+              <select id="q-diff"><option value="easy" data-t="easy"></option><option value="normal" selected data-t="normal"></option><option value="hard" data-t="hard"></option></select></label>
+          </div>
+          <button id="btn-quick" class="btn primary" data-t="play"></button>
+        </div>
+        <div class="panel-box">
+          <h3 data-t="multi"></h3>
+          <p class="muted" data-t="multiDesc"></p>
+          <button id="btn-online" class="btn primary" data-t="enterLobby"></button>
+        </div>
+      </div>
+      <div class="menu-links">
+        <button class="btn ghost" id="btn-help" data-t="howto"></button>
+        <button class="btn ghost" id="btn-board" data-t="leaderboard"></button>
+        <button class="btn ghost" id="btn-lang">EN</button>
+      </div>
+      <div class="conn" id="conn-state"></div>
+      <a class="site-link" href="/">◈ nexara.cssltd.ai</a>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="scr-lobby" class="screen">
+    <header class="bar"><button class="btn ghost" id="lobby-back" data-t="back"></button><h2 data-t="rooms"></h2><span class="spacer"></span><span id="lobby-me" class="muted"></span></header>
+    <div class="lobby-grid">
+      <div class="panel-box">
+        <h3 data-t="openRooms"></h3>
+        <div id="room-list" class="room-list"></div>
+      </div>
+      <div class="col">
+        <div class="panel-box">
+          <h3 data-t="create"></h3>
+          <label class="field"><span data-t="roomName"></span><input id="c-name" maxlength="32"></label>
+          <label class="field"><span data-t="maxPlayers"></span><select id="c-max"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+          <button id="btn-create" class="btn primary" data-t="create"></button>
+        </div>
+        <div class="panel-box chat-box">
+          <h3 data-t="chat"></h3>
+          <div id="gchat" class="chat-log"></div>
+          <form id="gchat-form" class="chat-form"><input id="gchat-in" maxlength="200" autocomplete="off"><button class="btn" data-t="send"></button></form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROOM -->
+  <section id="scr-room" class="screen">
+    <header class="bar"><button class="btn ghost" id="room-leave" data-t="leave"></button><h2 id="room-title"></h2><span class="spacer"></span><button class="btn ghost" id="room-invite" data-t="invite"></button></header>
+    <div class="lobby-grid">
+      <div class="panel-box">
+        <h3 data-t="players"></h3>
+        <div id="slots" class="slots"></div>
+        <div id="host-tools" class="row wrap">
+          <select id="ai-diff"><option value="easy" data-t="easy"></option><option value="normal" selected data-t="normal"></option><option value="hard" data-t="hard"></option></select>
+          <button class="btn" id="btn-addai" data-t="addAI"></button>
+          <label class="field inline"><span data-t="speed"></span><select id="room-speed"><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option></select></label>
+          <span class="spacer"></span>
+          <button class="btn primary" id="btn-start" data-t="start"></button>
+        </div>
+        <p id="room-wait" class="muted" data-t="waiting"></p>
+        <div class="colors" id="colors"></div>
+      </div>
+      <div class="panel-box chat-box">
+        <h3 data-t="chat"></h3>
+        <div id="rchat" class="chat-log"></div>
+        <form id="rchat-form" class="chat-form"><input id="rchat-in" maxlength="200" autocomplete="off"><button class="btn" data-t="send"></button></form>
+      </div>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="scr-game" class="screen">
+    <canvas id="view"></canvas>
+    <div id="topbar">
+      <div class="brand">◈ NEXARA</div>
+      <div id="res" class="res"></div>
+      <span class="spacer"></span>
+      <div id="stats" class="res"></div>
+      <button class="btn small" id="btn-menu">☰</button>
+    </div>
+    <div id="players" class="hud-box"></div>
+    <div id="goals" class="hud-box"></div>
+    <button id="bp-toggle" class="btn small" aria-label="Build menu">🏗</button>
+    <div id="buildpanel" class="hud-box">
+      <div class="tools">
+        <button class="tool" data-mode="road" title="R"><span>⟿</span><b data-t="road"></b></button>
+        <button class="tool" data-mode="flag" title="F"><span>⚑</span><b data-t="flag"></b></button>
+        <button class="tool" data-mode="demolish" title="X"><span>✖</span><b data-t="demolish"></b></button>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-cat="basic" data-t="basic"></button>
+        <button class="tab" data-cat="prod" data-t="prod"></button>
+        <button class="tab" data-cat="mil" data-t="mil"></button>
+      </div>
+      <div id="blist" class="blist"></div>
+      <label class="check"><input type="checkbox" id="autoroad" checked> <span data-t="autoroad"></span></label>
+    </div>
+    <div id="selpanel" class="hud-box hidden"></div>
+    <div id="modehint" class="hidden"></div>
+    <div id="log" class="hud-box"></div>
+    <form id="gchat-game" class="hud-box chat-form game-chat"><input id="game-chat-in" maxlength="200" autocomplete="off" placeholder="Enter = czat"></form>
+    <div id="minimap-wrap" class="hud-box"><canvas id="minimap" width="180" height="180"></canvas></div>
+    <div id="pausedbanner" class="hidden" data-t="paused"></div>
+  </section>
+
+  <div id="modal" class="modal hidden"><div class="modal-card"><button class="modal-x" id="modal-x">✕</button><div id="modal-body"></div></div></div>
+  <div id="toasts"></div>
+</div>
+<script src="/shared/defs.js"></script>
+<script src="/render.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
