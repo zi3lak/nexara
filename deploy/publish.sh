@@ -5,7 +5,7 @@ HOST=${HOST:-root@188.245.246.208}
 KEY=${KEY:-$HOME/.ssh/id_ed25519_rtvslawenia}
 DIR=$(cd "$(dirname "$0")/.." && pwd)
 
-rsync -az --delete -e "ssh -i $KEY" --exclude node_modules --exclude data --exclude .git "$DIR/" "$HOST:/opt/nexara/"
+rsync -az --delete -e "ssh -i $KEY" --exclude node_modules --exclude data --exclude .git --exclude art/raw --exclude art/jobs --exclude promo/work "$DIR/" "$HOST:/opt/nexara/"
 ssh -i "$KEY" "$HOST" bash -s <<'EOF'
 set -euo pipefail
 id nexara >/dev/null 2>&1 || useradd --system --home /opt/nexara --shell /usr/sbin/nologin nexara
