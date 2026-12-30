@@ -526,6 +526,7 @@ Dla każdego wrogiego budynku wojskowego w zasięgu AI sumuje siły: każdy robo
 | Esc | zamyka okno, wychodzi z narzędzia, czyści zaznaczenie albo otwiera menu, w tej kolejności |
 | Enter | pisanie na czacie gry |
 | P | pauza albo wznowienie (tylko gra solo) |
+| M | muzyka włączona albo wyłączona (także przycisk ♪ na górnym pasku) |
 
 Narzędzie Droga: kliknij flagę początkową (albo swój budynek, co oznacza jego flagę, albo wolne pole lub pole drogi, na którym najpierw powstanie nowa flaga), a potem cel: flagę, drogę albo wolne pole. Klient pokazuje podgląd najkrótszej dozwolonej ścieżki na zielono (na czerwono, gdy ścieżki nie ma). Po każdej drodze następna zaczyna się od jej końca. Esc kończy budowanie dróg.
 

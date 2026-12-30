@@ -43,6 +43,7 @@
         <button class="btn ghost" id="btn-help" data-t="howto"></button>
         <button class="btn ghost" id="btn-board" data-t="leaderboard"></button>
         <button class="btn ghost" id="btn-lang">EN</button>
+        <button class="btn ghost" id="btn-music-menu">♪</button>
       </div>
       <div class="conn" id="conn-state"></div>
       <a class="site-link" href="/">◈ nexara.cssltd.ai</a>
@@ -106,9 +107,11 @@
       <div id="res" class="res"></div>
       <span class="spacer"></span>
       <div id="stats" class="res"></div>
+      <button class="btn small" id="btn-music" title="M">♪</button>
       <button class="btn small" id="btn-menu">☰</button>
     </div>
     <div id="players" class="hud-box"></div>
+    <div id="nowplaying" aria-live="polite"></div>
     <div id="goals" class="hud-box"></div>
     <button id="bp-toggle" class="btn small" aria-label="Build menu">🏗</button>
     <div id="buildpanel" class="hud-box">
@@ -138,6 +141,7 @@
 </div>
 <script src="/shared/defs.js"></script>
 <script src="/render.js"></script>
+<script src="/audio.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

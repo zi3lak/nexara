@@ -1,0 +1,96 @@
+{
+ "music": {
+  "menu": [
+   {
+    "file": "menu_kessaria.mp3",
+    "title": "Kessaria IV",
+    "sec": 149
+   },
+   {
+    "file": "calm_crystal.mp3",
+    "title": "Violet Crystal",
+    "sec": 180
+   },
+   {
+    "file": "calm_regolith.mp3",
+    "title": "Dusk Over the Plains",
+    "sec": 180
+   }
+  ],
+  "calm": [
+   {
+    "file": "calm_crystal.mp3",
+    "title": "Violet Crystal",
+    "sec": 180
+   },
+   {
+    "file": "calm_drift.mp3",
+    "title": "Regolith Drift",
+    "sec": 180
+   },
+   {
+    "file": "calm_fusion.mp3",
+    "title": "Fusion Core",
+    "sec": 180
+   },
+   {
+    "file": "calm_mesh.mp3",
+    "title": "Logistics Mesh",
+    "sec": 180
+   },
+   {
+    "file": "calm_regolith.mp3",
+    "title": "Dusk Over the Plains",
+    "sec": 180
+   },
+   {
+    "file": "calm_seedship.mp3",
+    "title": "Seed Ship Memory",
+    "sec": 179
+   }
+  ],
+  "war": [
+   {
+    "file": "war_override.mp3",
+    "title": "Override Protocol",
+    "sec": 150
+   },
+   {
+    "file": "war_shield.mp3",
+    "title": "Shield Breaker",
+    "sec": 150
+   }
+  ],
+  "stings": {
+   "defeat": {
+    "file": "sting_defeat.mp3",
+    "title": "Defeat",
+    "sec": 13
+   },
+   "victory": {
+    "file": "sting_victory.mp3",
+    "title": "Victory",
+    "sec": 14
+   }
+  }
+ },
+ "sfx": {
+  "alarm": [
+   "sfx_alarm.mp3"
+  ],
+  "ambience": [
+   "ambience.wav"
+  ],
+  "built": [
+   "sfx_built.mp3"
+  ],
+  "capture": [
+   "sfx_capture.mp3"
+  ],
+  "explosion": [
+   "sfx_explosion1.mp3",
+   "sfx_explosion2.mp3",
+   "sfx_explosion3.mp3"
+  ]
+ }
+}

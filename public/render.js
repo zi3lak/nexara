@@ -320,6 +320,7 @@
       this.spawn('smoke', x, y, [60, 60, 70], 10);
       this.shake = Math.max(this.shake, big ? 9 : 5);
     }
+    sfx(k, x, y) { if (this.onFx) this.onFx(k, x, y); }
     ring(x, y, col, life, r) { this.fx.push({ k: 'ring', x, y, t: 0, life: life || 1.1, col, r: r || 60 }); }
 
     // compare consecutive snapshots to trigger one-shot effects
@@ -331,11 +332,11 @@
         if (!prev.size) continue;
         const cx = b.x * TS + TS / 2, cy = b.y * TS + TS / 2 - 8;
         const col = S.players[b.owner] ? S.players[b.owner].color : '#ffffff';
-        if (!p) { this.ring(cx, cy + 10, col, 0.8, 34); }
-        else if (p.owner !== b.owner) { this.ring(cx, cy, col, 1.4, 110); this.ring(cx, cy, '#ffffff', 0.7, 50); this.spawn('spark', cx, cy, hexRGB(col), 30); }
+        if (!p) { this.ring(cx, cy + 10, col, 0.8, 34); this.sfx('newsite', cx, cy); }
+        else if (p.owner !== b.owner) { this.sfx('capture', cx, cy); this.ring(cx, cy, col, 1.4, 110); this.ring(cx, cy, '#ffffff', 0.7, 50); this.spawn('spark', cx, cy, hexRGB(col), 30); }
         else if (!p.active && b.active) { this.ring(cx, cy, '#7dffd8', 1.0, 56); this.spawn('spark', cx, cy - 6, [140, 255, 220], 22); }
       }
-      if (prev.size) for (const [id, p] of prev) if (!next.has(id)) this.boom(p.x * TS + TS / 2, p.y * TS + TS / 2 - 6, null, p.type === 'hq' || p.type === 'fortress');
+      if (prev.size) for (const [id, p] of prev) if (!next.has(id)) this.sfx(p.type === 'hq' || p.type === 'fortress' ? 'bigboom' : 'boom', p.x * TS + TS / 2, p.y * TS + TS / 2), this.boom(p.x * TS + TS / 2, p.y * TS + TS / 2 - 6, null, p.type === 'hq' || p.type === 'fortress');
       this.prevB = next;
     }
 
@@ -894,6 +895,8 @@
         else { c.fillStyle = '#5a6880'; this.rr(c, px - 4.5 + jit, y - 7, 9, 11, 2); c.fill(); }
         if (hp !== undefined) { c.fillStyle = 'rgba(40,0,0,0.85)'; c.fillRect(px - 8, y - 22, 16, 2.6); c.fillStyle = colr; c.fillRect(px - 8, y - 22, 16 * Math.max(0, hp), 2.6); }
       }
+      const dk = d.x * 1000 + d.y; this.shots = this.shots || new Map();
+      if (this.shots.get(dk) !== fire) { this.shots.set(dk, fire); if (fire !== 2) this.sfx('laser', x, y); if (this.shots.size > 200) this.shots.clear(); }
       if (fire !== 2) {
         const fromL = fire === 0;
         const sx = fromL ? L + 6 : R - 6, ex = fromL ? R - 2 : L + 2, sy = y - 8, ey = y - 6 + Math.sin(now / 37) * 2;

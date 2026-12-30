@@ -526,6 +526,7 @@ For every enemy military building it can reach, the AI adds up strength: each ro
 | Esc | close a dialog, leave the tool, clear the selection, or open the menu, in that order |
 | Enter | write in the game chat |
 | P | pause or resume (solo games only) |
+| M | music on or off (also the ♪ button in the top bar) |
 
 Road tool: click a start flag (or your building, which uses its flag, or a free tile or road tile, which creates a new flag first), then click the target: a flag, a road or a free tile. The client previews the shortest valid path in green (red when there is none). After each road the next road starts from its end. Esc ends road building.
 

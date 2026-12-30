@@ -58,6 +58,7 @@ Full rules with exact numbers / Pełne zasady z dokładnymi liczbami: [docs/GAME
 | `server/ai.js` | computer opponent | przeciwnik komputerowy |
 | `server/index.js` | HTTP and WebSocket (`/ws`): lobby, rooms, game loop, snapshots, reconnect, ranking | HTTP i WebSocket (`/ws`): lobby, pokoje, pętla gry, snapshoty, powrót do gry, ranking |
 | `public/play.html`, `public/app.js` | game client: lobby, HUD, input, PL/EN | klient gry: lobby, HUD, sterowanie, PL/EN |
+| `public/audio.js` | audio engine: adaptive soundtrack, ambience, effects | silnik dźwięku: adaptacyjna muzyka, tło, efekty |
 | `public/render.js` | renderer v2: Canvas 2D, painted sprites, particles, light, y-sorted world | renderer v2: Canvas 2D, malowane sprite'y, cząsteczki, światło, świat sortowany po osi y |
 | `public/index.html`, `landing.*` | landing page with scroll-driven animations | strona główna z animacjami sterowanymi przewijaniem |
 | `public/docs/` | generated documentation site | wygenerowana strona dokumentacji |
@@ -87,6 +88,13 @@ python3 tools/copycheck.py      # no em dashes, no spaced hyphens, no double spa
 * Key art: 6 cinematic images in WebP and JPEG at 1920 and 960 px. / Grafiki: 6 kinowych ilustracji w WebP i JPEG, 1920 i 960 px.
 * Trailer: 30 s, 8 shots. Camera, lenses and cuts were blocked first as a gray-box film rendered by a single-file C++ renderer (`promo/motion-guide/`), then filmed with Seedance 2.6 using that guide as the video reference.
 * Zwiastun: 30 s, 8 ujęć. Kamerę, obiektywy i cięcia ustawiono najpierw w szarym filmie z prostych brył, renderowanym przez jednoplikowy renderer C++ (`promo/motion-guide/`), a potem nakręcono go modelem Seedance 2.6 z tym przewodnikiem jako referencją wideo.
+
+## Sound and music / Dźwięk i muzyka
+
+* Adaptive soundtrack: 9 instrumental tracks and 2 stings generated with Sonilo Music on Higgsfield, in three moods (menu, colony, battle) with crossfades, shuffle without repeats and short ambient breathers. Combat near your buildings switches to battle music, 45 s of quiet brings the colony music back. Music on/off: ♪ button or `M`, volumes in the menu.
+* Adaptacyjna ścieżka dźwiękowa: 9 utworów instrumentalnych i 2 motywy z Sonilo Music w Higgsfield, w trzech nastrojach (menu, kolonia, bitwa) z przejściami, losowaniem bez powtórek i krótkimi oddechami tła. Walka przy Twoich budynkach włącza muzykę bitewną, 45 s spokoju przywraca muzykę kolonii. Muzyka wł./wył.: przycisk ♪ albo `M`, głośność w menu.
+* Effects: 17 sounds, sampled (Seed Audio) and synthesized in Web Audio, placed in stereo by screen position, with ducking and reverb. / Efekty: 17 dźwięków z próbek (Seed Audio) i syntezy Web Audio, ustawionych w stereo według miejsca na ekranie, z przyciszaniem muzyki i pogłosem.
+* Pipeline: `audio/gen.py` (generation), `audio/process.py` (loudness, MP3, seamless ambience loop), engine `public/audio.js`.
 
 ## Deployment / Wdrożenie (production: https://nexara.cssltd.ai)
 

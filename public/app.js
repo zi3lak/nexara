@@ -25,7 +25,7 @@
       garrison: 'Garnizon', incoming: 'w drodze', data: 'Dane', radius: 'Promień', stock: 'Magazyn', freeBots: 'Wolne drony', robotsLv: 'Roboty (poziomy)',
       pause: 'Wstrzymaj', resume: 'Wznów', destroy: 'Zburz', attack: 'Atakuj', attackers: 'Dostępni atakujący', attackSend: 'Wyślij {0} robotów', noAttackers: 'Brak robotów w zasięgu (16 pól). Zbuduj bliżej budynki wojskowe.',
       owner: 'Właściciel', enemy: 'Wróg', goodsHere: 'Towary na fladze', none: 'brak', roadFrom: 'Droga stąd', delFlag: 'Usuń flagę', delRoad: 'Usuń drogę', length: 'Długość', carrier: 'Dron transportowy', yes: 'tak', no: 'nie',
-      menu: 'Menu', resumeG: 'Wróć do gry', pauseG: 'Pauza / wznów', sound: 'Dźwięk', surrender: 'Poddaj się', leaveG: 'Opuść grę', confirmSurrender: 'Na pewno się poddać?',
+      menu: 'Menu', resumeG: 'Wróć do gry', pauseG: 'Pauza / wznów', sound: 'Dźwięk', music: 'Muzyka', effects: 'Efekty', volume: 'Głośność', surrender: 'Poddaj się', leaveG: 'Opuść grę', confirmSurrender: 'Na pewno się poddać?',
       over: 'Koniec gry', winner: 'Zwycięzca: {0}', youWin: 'ZWYCIĘSTWO!', youLose: 'Porażka', draw: 'Remis', backLobby: 'Wróć do menu', spectate: 'Oglądaj dalej',
       thName: 'Gracz', thLand: 'Max teren', thBuilt: 'Budynki', thProd: 'Produkcja', thKills: 'Zniszczone', thLoss: 'Straty', thConq: 'Podboje', thGames: 'Gry', thWins: 'Wygrane',
       ev_occupied: 'Garnizon zajął budynek', ev_built: 'Ukończono: {0}', ev_underattack: 'Jesteś atakowany!', ev_lost: 'Utracono budynek wojskowy!', ev_conquered: 'Zdobyto budynek wroga!', ev_hqlost: 'Twoja kwatera główna została zniszczona!', ev_hqdestroyed: 'Zniszczyłeś kwaterę główną wroga!', ev_eliminated: '{0} został wyeliminowany',
@@ -51,7 +51,7 @@
       garrison: 'Garrison', incoming: 'incoming', data: 'Data', radius: 'Radius', stock: 'Stock', freeBots: 'Free drones', robotsLv: 'Robots (levels)',
       pause: 'Pause', resume: 'Resume', destroy: 'Demolish', attack: 'Attack', attackers: 'Available attackers', attackSend: 'Send {0} robots', noAttackers: 'No robots in range (16 tiles). Build military buildings closer.',
       owner: 'Owner', enemy: 'Enemy', goodsHere: 'Goods on flag', none: 'none', roadFrom: 'Road from here', delFlag: 'Remove flag', delRoad: 'Remove road', length: 'Length', carrier: 'Transport drone', yes: 'yes', no: 'no',
-      menu: 'Menu', resumeG: 'Back to game', pauseG: 'Pause / resume', sound: 'Sound', surrender: 'Surrender', leaveG: 'Leave game', confirmSurrender: 'Really surrender?',
+      menu: 'Menu', resumeG: 'Back to game', pauseG: 'Pause / resume', sound: 'Sound', music: 'Music', effects: 'Effects', volume: 'Volume', surrender: 'Surrender', leaveG: 'Leave game', confirmSurrender: 'Really surrender?',
       over: 'Game over', winner: 'Winner: {0}', youWin: 'VICTORY!', youLose: 'Defeat', draw: 'Draw', backLobby: 'Back to menu', spectate: 'Keep watching',
       thName: 'Player', thLand: 'Max land', thBuilt: 'Buildings', thProd: 'Produced', thKills: 'Kills', thLoss: 'Losses', thConq: 'Conquests', thGames: 'Games', thWins: 'Wins',
       ev_occupied: 'Garrison occupied a building', ev_built: 'Completed: {0}', ev_underattack: 'You are under attack!', ev_lost: 'Military building lost!', ev_conquered: 'Enemy building captured!', ev_hqlost: 'Your headquarters was destroyed!', ev_hqdestroyed: 'You destroyed an enemy headquarters!', ev_eliminated: '{0} has been eliminated',
@@ -71,6 +71,9 @@
     document.documentElement.lang = LANG;
     $$('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
     $('#btn-lang').textContent = LANG === 'pl' ? 'English' : 'Polski';
+    syncMusicBtns();
+  // every button gets a soft click; specialised sounds above play on top (rate limited, so no doubling)
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('button.btn, .gtab, .tab')) A.fx('click'); }, true);
     document.title = 'NEXARA: ' + t('subtitle');
     $('#game-chat-in').placeholder = LANG === 'pl' ? 'Enter = czat' : 'Enter = chat';
     if (S.W) { renderBuildList(); updateHUD(); }
@@ -89,28 +92,28 @@
   let token = localStorage.getItem('nx_token');
   let ws = null, wsReady = false, reconnectTimer = null;
   let inGame = false, gameOverShown = false;
-  let sound = localStorage.getItem('nx_sound') !== '0';
   let qseq = 1; const pending = new Map();
 
-  // ---------------- audio ----------------
-  let actx = null;
-  function beep(freq, dur, type, vol) {
-    if (!sound) return;
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const o = actx.createOscillator(), g = actx.createGain();
-      o.type = type || 'sine'; o.frequency.value = freq;
-      g.gain.value = vol || 0.05; g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
-      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
-    } catch (e) { /* audio unavailable */ }
-  }
+  // ---------------- audio (engine in audio.js) ----------------
+  const A = window.NXAudio;
+  const TSZ = 32;
+  const wpos = (tx, ty) => (tx === undefined ? [] : [tx * TSZ + TSZ / 2, ty * TSZ + TSZ / 2]);
   const sfx = {
-    click: () => beep(660, 0.06, 'square', 0.03),
-    build: () => { beep(520, 0.12, 'triangle', 0.05); setTimeout(() => beep(780, 0.16, 'triangle', 0.05), 90); },
-    alarm: () => { beep(220, 0.25, 'sawtooth', 0.05); setTimeout(() => beep(180, 0.3, 'sawtooth', 0.05), 260); },
-    win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.25, 'triangle', 0.06), i * 130)); },
-    err: () => beep(160, 0.12, 'square', 0.04),
+    click: () => A.fx('click'), hover: () => A.fx('hover'), select: () => A.fx('select'), err: () => A.fx('err'),
+    place: (x, y) => A.fx('place', ...wpos(x, y)), road: (x, y) => A.fx('road', ...wpos(x, y)), flag: (x, y) => A.fx('flag', ...wpos(x, y)),
+    demolish: (x, y) => A.fx('demolish', ...wpos(x, y)), build: (x, y) => A.fx('chime', ...wpos(x, y)),
+    alarm: (x, y) => { A.fx('alarm', ...wpos(x, y)); A.combat(); }, chat: () => A.fx('chat'), win: () => A.fx('win'),
   };
+  A.onTrack((tr) => {
+    const el = document.getElementById('nowplaying'); if (!el || !inGame) return;
+    el.textContent = '♪ ' + tr.title; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  });
+  function musicLabel() { return '♪ ' + t('music') + ': ' + (window.NXAudio.state.music ? 'ON' : 'OFF'); }
+  function toggleMusic() { A.setMusic(!A.state.music); syncMusicBtns(); }
+  function syncMusicBtns() {
+    const hb = $('#btn-music'); if (hb) { hb.classList.toggle('off', !window.NXAudio.state.music); hb.title = musicLabel() + ' (M)'; }
+    const mb = $('#btn-music-menu'); if (mb) mb.textContent = musicLabel();
+  }
 
   // ---------------- toasts & screens ----------------
   function toast(msg, cls) {
@@ -119,9 +122,9 @@
     setTimeout(() => el.remove(), 3200);
     while ($('#toasts').children.length > 4) $('#toasts').firstChild.remove();
   }
-  function show(id) { $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id)); }
-  function modal(html) { $('#modal-body').innerHTML = html; $('#modal').classList.remove('hidden'); }
-  function closeModal() { $('#modal').classList.add('hidden'); }
+  function show(id) { $$('.screen').forEach((s) => s.classList.toggle('active', s.id === id)); if (id !== 'scr-game') { A.setMood('menu'); A.muffle(false); } }
+  function modal(html) { $('#modal-body').innerHTML = html; $('#modal').classList.remove('hidden'); if (inGame) A.muffle(true); }
+  function closeModal() { $('#modal').classList.add('hidden'); A.muffle(!$('#pausedbanner').classList.contains('hidden') && inGame); }
   $('#modal-x').onclick = closeModal;
   $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeModal(); });
 
@@ -164,7 +167,7 @@
       case 'start': startGame(m); break;
       case 'snap': applySnap(m); break;
       case 'over': showOver(m); break;
-      case 'chat': addChat(m.msg, inGame ? 'game' : 'room'); break;
+      case 'chat': addChat(m.msg, inGame ? 'game' : 'room'); if (m.msg && m.msg.from !== getNick()) sfx.chat(); break;
       case 'gchat': if (!m.add) $('#gchat').innerHTML = ''; m.list.forEach((x) => addChat(x, 'global')); break;
       case 'res': {
         const cb = pending.get(m.q); pending.delete(m.q);
@@ -172,7 +175,7 @@
         if (cb && typeof cb === 'function') cb(m.res);
         break;
       }
-      case 'paused': $('#pausedbanner').classList.toggle('hidden', !m.v); break;
+      case 'paused': $('#pausedbanner').classList.toggle('hidden', !m.v); A.muffle(!!m.v); break;
       case 'kicked': toast(t('kicked'), 'bad'); room = null; show('scr-lobby'); break;
       case 'error': toast(t('err_' + m.m), 'bad'); break;
     }
@@ -289,6 +292,9 @@
     if (!renderer) renderer = new window.Renderer($('#view'), $('#minimap'), S);
     renderer.resize();
     renderer.init();
+    renderer.onFx = (k, x, y) => A.fx(k, x, y);
+    A.setView(() => ({ x: renderer.cam.x, y: renderer.cam.y, z: renderer.cam.z, w: renderer.cv.clientWidth, h: renderer.cv.clientHeight }));
+    A.setMood('calm');
     renderer.cam.z = window.innerWidth < 700 ? 0.8 : 1.1;
     S.firstSnap = true;
     setMode(null); ui.sel = null; renderSel();
@@ -318,6 +324,7 @@
     }
     S.units = nu;
     S.duels = m.d.map((a) => ({ x: a[0], y: a[1], def: a[2], att: a[3], hit: a[4], dhp: a[5], ahp: a[6] }));
+    if (S.me >= 0 && S.duels.some((d) => d.def === S.me || d.att === S.me)) A.combat();
     S.pl = m.pl;
     if (m.r) {
       S.roads.clear(); S.rAt.fill(0);
@@ -343,13 +350,13 @@
     const [kind, arg] = e.m.split(':');
     let msg = '', cls = '';
     switch (kind) {
-      case 'built': msg = t('ev_built', bname(arg)); cls = 'good'; sfx.build(); break;
+      case 'built': msg = t('ev_built', bname(arg)); cls = 'good'; sfx.build(e.x, e.y); break;
       case 'occupied': msg = t('ev_occupied'); cls = 'good'; break;
-      case 'underattack': msg = t('ev_underattack'); cls = 'bad'; sfx.alarm(); toast(msg, 'bad'); ui.pings.push({ x: e.x, y: e.y, t: performance.now(), color: '#ff4d4d' }); break;
-      case 'lost': msg = t('ev_lost'); cls = 'bad'; sfx.alarm(); toast(msg, 'bad'); break;
-      case 'conquered': msg = t('ev_conquered'); cls = 'good'; sfx.build(); toast(msg, 'good'); break;
-      case 'hqlost': msg = t('ev_hqlost'); cls = 'bad'; sfx.alarm(); toast(msg, 'bad'); break;
-      case 'hqdestroyed': msg = t('ev_hqdestroyed'); cls = 'good'; sfx.win(); toast(msg, 'good'); break;
+      case 'underattack': msg = t('ev_underattack'); cls = 'bad'; sfx.alarm(e.x, e.y); toast(msg, 'bad'); ui.pings.push({ x: e.x, y: e.y, t: performance.now(), color: '#ff4d4d' }); break;
+      case 'lost': msg = t('ev_lost'); cls = 'bad'; sfx.alarm(e.x, e.y); toast(msg, 'bad'); break;
+      case 'conquered': msg = t('ev_conquered'); cls = 'good'; A.combat(); toast(msg, 'good'); break;
+      case 'hqlost': msg = t('ev_hqlost'); cls = 'bad'; sfx.alarm(e.x, e.y); toast(msg, 'bad'); break;
+      case 'hqdestroyed': msg = t('ev_hqdestroyed'); cls = 'good'; sfx.win(); A.combat(); toast(msg, 'good'); break;
       case 'eliminated': { const p = S.players[+arg]; msg = t('ev_eliminated', p ? p.name : '?'); cls = +arg === S.me ? 'bad' : 'good'; toast(msg, cls); break; }
       default: return;
     }
@@ -471,6 +478,7 @@
       return `<button class="bbtn ${afford ? '' : 'cant'} ${ui.mode === 'build' && ui.buildType === k ? 'active' : ''}" data-type="${k}" title="${esc(d.desc ? d.desc[LANG] : '')}">
         <img class="ic" src="${iconCache[k]}" alt=""><span><div class="nm">${esc(bname(k))}</div><div class="cost">${cost}</div></span></button>`;
     }).join('');
+    el.querySelectorAll('.bbtn').forEach((b) => { b.onmouseenter = () => sfx.hover(); });
     el.querySelectorAll('.bbtn').forEach((b) => { b.onclick = () => { sfx.click(); setMode(ui.mode === 'build' && ui.buildType === b.dataset.type ? null : 'build', b.dataset.type); if (ui.mode) collapseBP(); }; });
   }
 
@@ -608,7 +616,7 @@
       q('#att-n').oninput = (e) => { ui.attackN = +e.target.value; q('#att-go').textContent = '⚔ ' + t('attackSend', ui.attackN); };
       q('#att-n').onpointerdown = () => { el.dataset.dragging = '1'; };
       q('#att-n').onpointerup = () => { el.dataset.dragging = '0'; };
-      q('#att-go').onclick = () => { cmd({ t: 'attack', target: sel.id, n: ui.attackN }, (res) => { if (res.ok) { toast('⚔ ' + res.sent, 'good'); sfx.alarm(); } }); };
+      q('#att-go').onclick = () => { cmd({ t: 'attack', target: sel.id, n: ui.attackN }, (res) => { if (res.ok) { toast('⚔ ' + res.sent, 'good'); A.fx('capture'); A.combat(); } }); };
     }
     if (q('#sel-conn')) q('#sel-conn').onclick = () => { const b = S.buildings.get(sel.id); const fid = b && S.fAt[(b.y + 1) * S.W + b.x]; if (fid) cmd({ t: 'connect', flag: fid }, (res) => { if (res.ok) sfx.click(); }); };
     if (q('#sel-pause')) q('#sel-pause').onclick = () => cmd({ t: 'pause', id: sel.id });
@@ -695,7 +703,7 @@
       const type = ui.buildType;
       if (!canBuild(type, tx, ty)) { sfx.err(); }
       cmd({ t: 'build', type, x: tx, y: ty, auto: $('#autoroad').checked }, (res) => {
-        if (res.ok) { sfx.click(); if (res.road === false) toast(t('noRoadAuto'), 'bad'); }
+        if (res.ok) { sfx.place(tx, ty); if (res.road === false) toast(t('noRoadAuto'), 'bad'); }
       });
       if (!shift) setMode(null);
       return;
@@ -705,7 +713,7 @@
         let ft = -1;
         if (S.fAt[tt] && S.flags.get(S.fAt[tt]).owner === S.me) ft = tt;
         else if (S.bAt[tt]) { const b = S.buildings.get(S.bAt[tt]); if (b.owner === S.me) ft = tt + S.W; }
-        if (ft >= 0) { ui.roadStart = ft; $('#modehint').textContent = t('hintRoad2'); sfx.click(); }
+        if (ft >= 0) { ui.roadStart = ft; $('#modehint').textContent = t('hintRoad2'); sfx.flag(tx, ty); }
         else if (S.rAt[tt] || canFlag(tt, true)) {
           // start a road from a new flag
           cmd({ t: 'flag', tile: tt }, (res) => { if (res.ok) { ui.roadStart = tt; $('#modehint').textContent = t('hintRoad2'); } });
@@ -716,12 +724,12 @@
       onHoverChange();
       if (ui.roadPreview && ui.roadOk) {
         const path = ui.roadPreview.slice();
-        cmd({ t: 'road', path }, (res) => { if (res.ok) { sfx.click(); ui.roadStart = path[path.length - 1]; ui.roadPreview = null; } });
+        cmd({ t: 'road', path }, (res) => { if (res.ok) { sfx.road(tx, ty); ui.roadStart = path[path.length - 1]; ui.roadPreview = null; } });
       } else { toast(t('err_blocked'), 'bad'); sfx.err(); }
       return;
     }
-    if (ui.mode === 'flag') { cmd({ t: 'flag', tile: tt }, (res) => { if (res.ok) sfx.click(); }); return; }
-    if (ui.mode === 'demolish') { cmd({ t: 'demolish', tile: tt }, (res) => { if (res.ok) sfx.click(); }); return; }
+    if (ui.mode === 'flag') { cmd({ t: 'flag', tile: tt }, (res) => { if (res.ok) sfx.flag(tx, ty); }); return; }
+    if (ui.mode === 'demolish') { cmd({ t: 'demolish', tile: tt }, (res) => { if (res.ok) sfx.demolish(tx, ty); }); return; }
     selectAt(tx, ty);
   }
   function selectAt(tx, ty) {
@@ -731,7 +739,7 @@
     else if (S.fAt[tt]) ui.sel = { kind: 'f', id: S.fAt[tt] };
     else if (S.rAt[tt]) ui.sel = { kind: 'r', id: S.rAt[tt] };
     else ui.sel = null;
-    if (ui.sel) sfx.click();
+    if (ui.sel) sfx.select();
     renderSel();
   }
 
@@ -751,6 +759,7 @@
     }
     if (k === ' ') { e.preventDefault(); const hq = [...S.buildings.values()].find((b) => b.type === 'hq' && b.owner === S.me); if (hq) renderer.centerOn(hq.x, hq.y); }
     if (k === 'p' && S.solo) send({ t: 'pause' });
+    if (k === 'm') toggleMusic();
     keys.add(k);
   });
   document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -760,19 +769,26 @@
 
   // ---------------- menus ----------------
   $('#btn-menu').onclick = showMenu;
+  $('#btn-music').onclick = () => { toggleMusic(); A.fx('click'); };
+  $('#btn-music-menu').onclick = () => { toggleMusic(); A.fx('click'); };
+  syncMusicBtns();
   function showMenu() {
     modal(`<h2>${esc(t('menu'))}</h2><div class="menu-actions">
       <button class="btn primary" id="m-resume">${esc(t('resumeG'))}</button>
       ${S.solo ? `<button class="btn" id="m-pause">${esc(t('pauseG'))} (P)</button>` : ''}
       <button class="btn" id="m-help">${esc(t('howto'))}</button>
-      <button class="btn" id="m-sound">${esc(t('sound'))}: ${sound ? 'ON' : 'OFF'}</button>
+      <div class="audio-row"><button class="btn" id="m-music">${esc(musicLabel())}</button><input type="range" id="m-mvol" min="0" max="1" step="0.05" value="${A.state.mvol}" aria-label="${esc(t('music'))} ${esc(t('volume'))}"></div>
+      <div class="audio-row"><button class="btn" id="m-sound">${esc(t('effects'))}: ${A.state.sfx ? 'ON' : 'OFF'}</button><input type="range" id="m-svol" min="0" max="1" step="0.05" value="${A.state.svol}" aria-label="${esc(t('effects'))} ${esc(t('volume'))}"></div>
       <button class="btn" id="m-lang">${LANG === 'pl' ? 'English' : 'Polski'}</button>
       ${S.me >= 0 && S.pl[S.me] && S.pl[S.me][0] ? `<button class="btn danger" id="m-surr">${esc(t('surrender'))}</button>` : ''}
       <button class="btn danger" id="m-leave">${esc(t('leaveG'))}</button></div>`);
     $('#m-resume').onclick = closeModal;
     if ($('#m-pause')) $('#m-pause').onclick = () => { send({ t: 'pause' }); closeModal(); };
     $('#m-help').onclick = showHelp;
-    $('#m-sound').onclick = () => { sound = !sound; localStorage.setItem('nx_sound', sound ? '1' : '0'); showMenu(); };
+    $('#m-sound').onclick = () => { A.setSfx(!A.state.sfx); A.fx('click'); showMenu(); };
+    $('#m-music').onclick = () => { toggleMusic(); showMenu(); };
+    $('#m-mvol').oninput = (e) => A.setMusicVol(+e.target.value);
+    $('#m-svol').oninput = (e) => { A.setSfxVol(+e.target.value); A.fx('click'); };
     $('#m-lang').onclick = () => { LANG = LANG === 'pl' ? 'en' : 'pl'; localStorage.setItem('nx_lang', LANG); applyLang(); showMenu(); };
     if ($('#m-surr')) $('#m-surr').onclick = () => { if (confirm(t('confirmSurrender'))) { cmd({ t: 'surrender' }); closeModal(); } };
     $('#m-leave').onclick = () => { leaveGame(); };
@@ -789,7 +805,7 @@
     const w = m.winner >= 0 ? m.stats[m.winner] : null;
     const me = S.me;
     const title = me < 0 ? (w ? t('winner', w.name) : t('draw')) : (m.winner === me ? t('youWin') : t('youLose'));
-    if (m.winner === me) sfx.win(); else sfx.alarm();
+    A.playSting(m.winner === me || (me < 0 && m.winner >= 0) ? 'victory' : 'defeat');
     const mins = Math.floor(m.ticks / 600);
     modal(`<h2>${esc(t('over'))} · ${mins} min</h2><div class="winner" style="color:${w ? w.color : '#fff'}">${esc(title)}</div>
       ${w ? `<p style="text-align:center">${esc(t('winner', w.name))}</p>` : ''}

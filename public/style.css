@@ -213,3 +213,15 @@ input:focus, select:focus { border-color: var(--acc); }
 .room { transition: border-color .2s, transform .2s; } .room:hover { border-color: rgba(0, 229, 255, .45); transform: translateX(3px); }
 .site-link { display: inline-block; margin-top: 14px; font-size: 13px; color: var(--muted); text-decoration: none; } .site-link:hover { color: var(--acc); }
 @media (max-width: 900px) { .menu-card { margin: 0; } }
+
+/* =================== audio controls =================== */
+#btn-music { font-size: 15px; min-width: 34px; transition: color .2s, border-color .2s, box-shadow .2s; }
+#btn-music:not(.off) { color: var(--acc); border-color: rgba(0, 229, 255, .45); box-shadow: 0 0 14px -4px rgba(0, 229, 255, .8); animation: musicPulse 2.4s ease-in-out infinite; }
+#btn-music.off { color: var(--muted); opacity: .7; text-decoration: line-through; }
+@keyframes musicPulse { 50% { box-shadow: 0 0 22px -2px rgba(0, 229, 255, .9); } }
+.audio-row { display: flex; align-items: center; gap: 12px; }
+.audio-row .btn { flex: 0 0 52%; }
+.audio-row input[type=range] { flex: 1; accent-color: var(--acc); height: 4px; cursor: pointer; }
+#nowplaying { position: absolute; left: 50%; bottom: 74px; transform: translate(-50%, 10px); padding: 7px 16px; border-radius: 99px; font: 600 13px var(--disp, inherit); letter-spacing: .08em; color: #cfefff; background: rgba(8, 13, 24, .78); border: 1px solid rgba(0, 229, 255, .3); box-shadow: 0 0 24px -6px rgba(0, 229, 255, .6); opacity: 0; pointer-events: none; z-index: 6; white-space: nowrap; }
+#nowplaying.show { animation: npShow 5.5s ease-in-out forwards; }
+@keyframes npShow { 0% { opacity: 0; transform: translate(-50%, 10px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }

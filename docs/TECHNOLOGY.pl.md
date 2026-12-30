@@ -11,7 +11,7 @@ Ten dokument opisuje, jak zbudowana jest gra NEXARA: Kolonie Maszyn: symulację 
 | Transport | WebSocket na `/ws` z permessage-deflate, wiadomości JSON |
 | Klient | czysty JavaScript w modułach IIFE, bez frameworka, bez bundlera, bez kroku budowania |
 | Grafika | Canvas 2D, malowane sprite'y w formacie WebP z kanałem alfa |
-| Dźwięk | oscylatory Web Audio API |
+| Dźwięk | silnik Web Audio API (`public/audio.js`), muzyka z Sonilo Music, efekty z Seed Audio i syntezy, obróbka w FFmpeg |
 | Wspólne zasady | `shared/defs.js`, ładowany przez Node poleceniem `require`, a w przeglądarce jako `window.DEFS` |
 | Strona startowa | HTML, CSS (animacje sterowane przewijaniem, `@property`, View Transitions, `<dialog>`), czysty JS |
 | Fonty | Oxanium i Exo 2 (licencja SIL Open Font License), hostowane lokalnie jako WOFF2 |
@@ -57,6 +57,8 @@ Serwer jest autorytatywny. Klienci wysyłają zamiary (komendy) i odbierają sta
 | `public/play.html` | znaczniki strony gry (menu, lobby, pokój, ekran gry) |
 | `public/app.js` | klient gry: tłumaczenia, sieć, interfejs lobby, sterowanie, HUD, dźwięki, cele |
 | `public/render.js` | renderer v2 |
+| `public/audio.js` | silnik dźwięku: adaptacyjna muzyka, tło, efekty z próbek i syntezy |
+| `audio/` | potok muzyki i efektów (`gen.py` generowanie, `process.py` głośność i kodowanie) |
 | `public/style.css` | style interfejsu gry |
 | `public/index.html`, `landing.css`, `landing.js` | strona startowa |
 | `public/assets/` | sprite'y, grafiki kluczowe, fonty, zwiastun |
@@ -324,8 +326,8 @@ Rodzaje jednostek: `c` przewoźnik (także w drodze na swój odcinek), `w` praco
 - Kopia zasad: klienckie wersje `canFlag`, `roadFree` i `canBuild` wyznaczają zieloną nakładkę miejsc budowy; przeszukiwanie wszerz (do 120 pól) tworzy podgląd drogi.
 - Sterowanie: Pointer Events z przechwytywaniem wskaźnika, przybliżanie szczypnięciem, przybliżanie kółkiem wokół kursora, przesuwanie klawiaturą z prędkością 700 pikseli ekranu na sekundę podzieloną przez przybliżenie, przeciąganie po minimapie.
 - HUD: pasek surowców, liczniki populacji i robotów, lista graczy z terenem, cele, panel zaznaczenia z suwakiem ataku, dziennik zdarzeń, powiadomienia.
-- Dźwięk: krótkie tony oscylatorów przez Web Audio (kliknięcie 660 Hz prostokątny, budowa 520 i 780 Hz trójkątny, alarm 220 i 180 Hz piłokształtny, zwycięstwo 523, 659, 784 i 1046 Hz, błąd 160 Hz prostokątny). Dźwięk można wyłączyć (`nx_sound`).
-- Klucze w pamięci lokalnej: `nx_lang`, `nx_token`, `nx_nick`, `nx_sound`, `nx_gfx`.
+- Dźwięk: klient wywołuje silnik w `public/audio.js` (adaptacyjna muzyka i efekty, zob. rozdział 19); renderer zgłasza efekty w świecie przez `renderer.onFx`.
+- Klucze w pamięci lokalnej: `nx_lang`, `nx_token`, `nx_nick`, `nx_sound`, `nx_music`, `nx_mvol`, `nx_svol`, `nx_gfx`.
 - Furtka testowa: `window.__NX` udostępnia stan, `cmd` zwracające obietnicę, `canBuild`, `send`, funkcje przeliczania współrzędnych i `renderMs(n)`, które mierzy czas n klatek renderera.
 
 ## 9. Renderer v2 (public/render.js)
@@ -525,3 +527,76 @@ Uwagi dla współtwórców, wynikające z kodu: przeliczanie terytorium skaluje 
 - Ścieżki plików statycznych są normalizowane i ograniczone do `public/` (plus `shared/defs.js`).
 - Tokeny mają 16 losowych bajtów, identyfikatory klientów 6 losowych bajtów.
 - nginx dodaje HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` i `Referrer-Policy: same-origin`. Proces Node nasłuchuje tylko na localhost i działa jako użytkownik bez uprawnień z systemem plików tylko do odczytu.
+
+## 19. Dźwięk i ścieżka dźwiękowa (public/audio.js, audio/)
+
+### 19.1 Co słyszy gracz
+
+- Adaptacyjna ścieżka dźwiękowa z trzema nastrojami: `menu` (lobby i menu), `calm` (rozbudowa kolonii) i `war` (walka). Klient przechodzi do `war`, gdy któryś budynek gracza bierze udział w pojedynku, przy zdarzeniach atak na budynek, utrata budynku, zdobycie budynku, utrata i zniszczenie kwatery oraz gdy gracz wyda rozkaz ataku. Wraca do `calm` 45 sekund po ostatnim takim zdarzeniu (sprawdzane co 2 sekundy).
+- 9 utworów i 2 krótkie motywy, wszystkie instrumentalne:
+
+| Nastrój | Tytuł | Plik | Długość |
+|---|---|---|---|
+| menu | Kessaria IV | `menu_kessaria.mp3` | 149 s |
+| calm | Regolith Drift | `calm_drift.mp3` | 180 s |
+| calm | Dusk Over the Plains | `calm_regolith.mp3` | 180 s |
+| calm | Logistics Mesh | `calm_mesh.mp3` | 180 s |
+| calm | Violet Crystal | `calm_crystal.mp3` | 180 s |
+| calm | Fusion Core | `calm_fusion.mp3` | 180 s |
+| calm | Seed Ship Memory | `calm_seedship.mp3` | 179 s |
+| war | Override Protocol | `war_override.mp3` | 150 s |
+| war | Shield Breaker | `war_shield.mp3` | 150 s |
+| motyw | Victory | `sting_victory.mp3` | 14 s |
+| motyw | Defeat | `sting_defeat.mp3` | 13 s |
+
+- Lista w menu zawsze zaczyna się od motywu Kessaria IV, a potem sięga też po Dusk Over the Plains i Violet Crystal, żeby dłuższe czekanie w lobby nie zapętlało jednego utworu.
+- Przeciw powtarzalności: każdy nastrój losuje utwory z worka, więc każdy utwór gra raz, zanim cokolwiek się powtórzy, a ostatni utwór nigdy nie otwiera kolejnego worka. W nastroju `calm` 30 % zmian utworu to oddech: muzyka wycisza się przez 6 sekund i przez kolejne 10 do 24 sekund gra tylko tło planety, zanim wejdzie następny utwór. Tytuł utworu pojawia się na kilka sekund u dołu ekranu.
+- Pod muzyką w czasie rozgrywki gra zapętlone tło planety (wiatr, odległe maszyny, ciche trzaski).
+- Efekty dźwiękowe interfejsu i zdarzeń w świecie, ustawione w stereo według miejsca na ekranie i cichsze, im dalej leżą poza widokiem.
+
+### 19.2 Silnik
+
+`public/audio.js` udostępnia `window.NXAudio` i korzysta wyłącznie z Web Audio API i elementów `<audio>`.
+
+- Tor sygnału: odtwarzacze muzyki, szyna efektów i szyna tła spotykają się we wzmocnieniu głównym (0,9), za którym stoi `DynamicsCompressorNode` (próg -16 dB, kolano 12 dB, stosunek 3, atak 4 ms, zwolnienie 250 ms). Muzyka przechodzi przez wzmocnienie do przyciszania i filtr dolnoprzepustowy przed regulacją głośności. Efekty mają tor suchy i wysyłkę do `ConvolverNode`, którego odpowiedź impulsowa jest generowana w kodzie (2,4 s szumu stereo z wykładniczym wygaszaniem).
+- Odtwarzanie muzyki: dwa odtwarzacze, każdy to element `<audio>` podłączony przez `createMediaElementSource`, więc długie utwory są strumieniowane, a nie dekodowane do pamięci. Następny utwór startuje 7 sekund przed końcem bieżącego. Przejścia są wykładnicze: 4 sekundy przy zmianie nastroju (2,5 sekundy przy wejściu w `war`), 6 sekund między utworami spokojnymi, 3 sekundy między utworami bitewnymi.
+- Wytłumienie: gdy otwarte jest menu w grze albo baner pauzy, filtr dolnoprzepustowy muzyki schodzi do 700 Hz w 0,6 sekundy i wraca do 20 kHz po zamknięciu.
+- Przyciszanie: głośne zdarzenia na ekranie ściszają muzykę na 1,4 sekundy: alarm o 6 dB, wybuch o 3 dB, wybuch kwatery lub twierdzy o 6 dB, zdobycie budynku o 4 dB.
+- Położenie w stereo: zdarzenie w punkcie świata (x, y) jest przeliczane na ekran według kamery. Panorama to 0,7 poziomego odchylenia od środka, ograniczona do plus minus 0,85. Do 1,1 połowy ekranu od środka wzmocnienie wynosi 1, dalej `1 / (1 + 3·(d-1,1)²)`; poniżej 0,03 dźwięk jest pomijany. Dźwięki spoza widoku dostają 0,25 więcej pogłosu, więc brzmią z oddali.
+- Limity: najwyżej 24 jednoczesne głosy syntezowane i minimalny odstęp dla każdego dźwięku (na przykład 55 ms dla laserów, 2,5 s dla alarmu).
+- Zmienność: próbki grają z losową prędkością od 0,94 do 1,06 i losowym wariantem (trzy wybuchy), dźwięki syntezowane losują wysokość przy każdym wywołaniu.
+- Odblokowanie: przeglądarki pozwalają na dźwięk dopiero po geście użytkownika, więc kontekst jest tworzony i wznawiany przy pierwszym `pointerdown`, `keydown` albo `touchstart`. Gdy karta jest ukryta, wzmocnienie główne schodzi do 0 w 0,6 sekundy i wraca po powrocie.
+
+| Dźwięk | Wyzwalacz | Źródło |
+|---|---|---|
+| click | każdy przycisk, narzędzie, zakładka | syntezowany impuls sinusa z cichym trzaskiem szumu |
+| hover | kursor nad przyciskiem budynku | syntezowany krótki wysoki sinus |
+| select | zaznaczenie budynku, flagi albo drogi | syntezowany dwudźwięk trójkątny |
+| place | przyjęte zlecenie budowy | syntezowane niskie uderzenie, wznoszący ton i krótki szum |
+| road | przyjęta droga | syntezowany przestrajany szum pasmowy z glissandem piły |
+| flag | postawiona flaga albo początek drogi | syntezowany metaliczny dźwięk FM |
+| demolish | przyjęte burzenie | syntezowany szum dolnoprzepustowy z opadającym sinusem |
+| err | odrzucona akcja | syntezowane dwa opadające, lekko rozstrojone prostokąty |
+| newsite | pojawia się dowolny plac budowy | syntezowany wznoszący ton trójkątny |
+| chime | ukończony własny budynek | `sfx_built.mp3`, zapasowo syntezowany akord dzwonków |
+| laser | każdy strzał w widocznym pojedynku | syntezowana piła i prostokąt opadające przez filtr pasmowy |
+| alarm | atak na własny budynek, jego utrata, utrata kwatery | `sfx_alarm.mp3`, zapasowo syntezowana syrena |
+| boom | zniszczony budynek | `sfx_explosion1..3.mp3`, zapasowo syntezowany szum i opadający bas |
+| bigboom | zniszczona kwatera albo twierdza | te same wybuchy spowolnione do 0,78 do 0,86, głośniej |
+| capture | budynek zmienia właściciela, wysłany atak | `sfx_capture.mp3`, zapasowo syntezowane wznoszące arpeggio |
+| chat | wiadomość od innego gracza | syntezowany dwudźwięk sinusa |
+| win | zniszczona kwatera wroga | syntezowane wznoszące arpeggio trójkątne |
+
+### 19.3 Sterowanie i ustawienia
+
+- Przycisk ♪ na górnym pasku i w menu głównym oraz klawisz `M` włączają i wyłączają muzykę.
+- Menu w grze ma przełączniki muzyki i efektów, każdy z suwakiem głośności.
+- Klucze w pamięci lokalnej: `nx_music` (muzyka włączona albo nie), `nx_sound` (efekty włączone albo nie), `nx_mvol` (głośność muzyki, domyślnie 0,55), `nx_svol` (głośność efektów, domyślnie 0,8).
+
+### 19.4 Produkcja
+
+1. Prompty kompozycji (`audio/gen.py`): każdy opisuje nastrój, tempo, tonację, instrumenty, przebieg utworu i sposób, w jaki ma się zmieniać, a do tego wspólny opis świata (Kessaria IV, kolonia robotów, hipnotycznie, zmiana co 16 taktów, bez wokalu i tekstu). Nie pada żadne nazwisko artysty.
+2. Generowanie w Higgsfield: Sonilo Music (`sonilo_music`, długość w sekundach, 7,5 kredytu za 120 s) dla utworów i motywów, Seed Audio (`seed_audio`, WAV 44,1 kHz) dla efektów i tła. Zadania idą po kolei, gotowe pliki są pomijane, JSON zadań zostaje w `audio/jobs/`.
+3. Kontrola przed użyciem: lokalna transkrypcja whisper.cpp każdego utworu musi zwrócić wyłącznie znaczniki muzyki (żadnych słów), a spektrogramy z FFmpeg (`showspectrumpic`) zostały przejrzane pod kątem budowy, przerw, przesterowań i urwanych zakończeń. Najpierw powstał minutowy utwór testowy i cztery testowe efekty.
+4. Obróbka (`audio/process.py`, FFmpeg): usunięcie ciszy na początku, normalizacja głośności EBU R128 (`loudnorm`, menu i utwory spokojne od -19 do -18 LUFS, bitewne -17, motywy od -16 do -17, szczyt rzeczywisty -1,5 dB), wejście 0,6 s i wyciszenie 5 s (2,5 s dla motywów), MP3 160 kb/s. Efekty są normalizowane do szczytu -1 dBFS z wyciszeniem 0,35 s, MP3 128 kb/s. Tło staje się pętlą bez szwu: jego ostatnie 3 sekundy są przenikane z początkiem i zapisywane jako WAV mono 24 kHz, bo wypełnienie kodera MP3 zostawiłoby przerwę w miejscu zapętlenia.
+5. `public/assets/audio/manifest.json` wymienia utwory dla każdego nastroju z tytułem i długością, motywy i pliki efektów. nginx serwuje `/assets/audio/` prosto z dysku z obsługą żądań zakresu i tym samym 7-dniowym cache co inne zasoby.

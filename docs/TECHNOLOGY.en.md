@@ -11,7 +11,7 @@ This document describes how NEXARA: Machine Colonies is built: the server simula
 | Transport | WebSocket on `/ws` with permessage-deflate, JSON messages |
 | Client | plain JavaScript in IIFE modules, no framework, no bundler, no build step |
 | Graphics | Canvas 2D, painted sprites in WebP with alpha |
-| Audio | Web Audio API oscillators |
+| Audio | Web Audio API engine (`public/audio.js`), soundtrack from Sonilo Music, effects from Seed Audio and synthesis, FFmpeg processing |
 | Shared rules | `shared/defs.js`, loaded by Node with `require` and by the browser as `window.DEFS` |
 | Landing page | HTML, CSS (scroll-driven animations, `@property`, View Transitions, `<dialog>`), vanilla JS |
 | Fonts | Oxanium and Exo 2 (SIL Open Font License), self-hosted WOFF2 |
@@ -57,6 +57,8 @@ The server is authoritative. Clients send intent (commands) and receive state (s
 | `public/play.html` | game page markup (menu, lobby, room, game screens) |
 | `public/app.js` | game client: i18n, networking, lobby UI, input, HUD, sounds, objectives |
 | `public/render.js` | renderer v2 |
+| `public/audio.js` | audio engine: adaptive soundtrack, ambience, sampled and synthesized effects |
+| `audio/` | soundtrack and effects pipeline (`gen.py` generation, `process.py` loudness and encoding) |
 | `public/style.css` | game UI styles |
 | `public/index.html`, `landing.css`, `landing.js` | landing page |
 | `public/assets/` | sprites, key art, fonts, trailer video |
@@ -324,8 +326,8 @@ Unit kinds: `c` carrier (also on the way to its road), `w` worker, `b` builder, 
 - Rule mirror: client copies of `canFlag`, `roadFree` and `canBuild` compute the green placement overlay; a breadth-first search (max 120 tiles) produces the road preview.
 - Input: Pointer Events with pointer capture, pinch zoom, wheel zoom around the cursor, keyboard panning at 700 screen pixels per second divided by zoom, minimap dragging.
 - HUD: resource bar, population and robot counters, player list with land, objectives, selection panel with attack slider, event log, toasts.
-- Sound: short oscillator tones through Web Audio (click 660 Hz square, build 520 and 780 Hz triangle, alarm 220 and 180 Hz sawtooth, victory 523, 659, 784 and 1046 Hz, error 160 Hz square). Sound can be switched off (`nx_sound`).
-- Local storage keys: `nx_lang`, `nx_token`, `nx_nick`, `nx_sound`, `nx_gfx`.
+- Sound: the client calls the audio engine in `public/audio.js` (adaptive soundtrack and sound effects, see section 19); the renderer reports world effects through `renderer.onFx`.
+- Local storage keys: `nx_lang`, `nx_token`, `nx_nick`, `nx_sound`, `nx_music`, `nx_mvol`, `nx_svol`, `nx_gfx`.
 - Test hook: `window.__NX` exposes the state, a promise based `cmd`, `canBuild`, `send`, coordinate helpers and `renderMs(n)`, which times n frames of the renderer.
 
 ## 9. Renderer v2 (public/render.js)
@@ -525,3 +527,76 @@ Notes for contributors, taken from the code: territory recomputation scales with
 - Static file paths are normalised and confined to `public/` (plus `shared/defs.js`).
 - Tokens are 16 random bytes; client ids are 6 random bytes.
 - nginx adds HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: same-origin`. The Node process listens on localhost only and runs as an unprivileged user with a read-only system view.
+
+## 19. Audio and soundtrack (public/audio.js, audio/)
+
+### 19.1 What the player hears
+
+- Adaptive soundtrack with three moods: `menu` (lobby and menus), `calm` (building the colony) and `war` (fighting). The client switches to `war` when one of the player's buildings is involved in a duel, on the events under attack, lost, conquered, HQ lost and HQ destroyed, and when the player orders an attack. It returns to `calm` 45 seconds after the last such trigger (checked every 2 seconds).
+- 9 tracks and 2 stings, all instrumental:
+
+| Mood | Title | File | Length |
+|---|---|---|---|
+| menu | Kessaria IV | `menu_kessaria.mp3` | 149 s |
+| calm | Regolith Drift | `calm_drift.mp3` | 180 s |
+| calm | Dusk Over the Plains | `calm_regolith.mp3` | 180 s |
+| calm | Logistics Mesh | `calm_mesh.mp3` | 180 s |
+| calm | Violet Crystal | `calm_crystal.mp3` | 180 s |
+| calm | Fusion Core | `calm_fusion.mp3` | 180 s |
+| calm | Seed Ship Memory | `calm_seedship.mp3` | 179 s |
+| war | Override Protocol | `war_override.mp3` | 150 s |
+| war | Shield Breaker | `war_shield.mp3` | 150 s |
+| sting | Victory | `sting_victory.mp3` | 14 s |
+| sting | Defeat | `sting_defeat.mp3` | 13 s |
+
+- The menu playlist always opens with the theme Kessaria IV and then also uses Dusk Over the Plains and Violet Crystal, so a long wait in the lobby does not loop one piece.
+- Against repetition: every mood draws from a shuffle bag, so each track plays once before any repeats and the last track never starts the next bag. In `calm`, 30 % of track changes are a breather: the music fades out over 6 seconds and only the planet ambience plays for 10 to 24 more seconds before the next track fades in. The track title appears for a few seconds at the bottom of the screen.
+- A looping planet ambience (wind, distant machinery, faint crackles) plays under the music during a match.
+- Sound effects for interface and world events, placed in stereo by their position on screen and quieter the further they are outside the view.
+
+### 19.2 Engine
+
+`public/audio.js` exposes `window.NXAudio` and uses only the Web Audio API and `<audio>` elements.
+
+- Routing: music decks, the effects bus and the ambience bus meet in a master gain (0.9) followed by a `DynamicsCompressorNode` (threshold -16 dB, knee 12 dB, ratio 3, attack 4 ms, release 250 ms). Music passes a ducking gain and a low-pass filter before its volume gain. Effects have a dry path and a send into a `ConvolverNode` whose impulse response is generated in code (2.4 s stereo noise with an exponential decay).
+- Music playback: two decks, each an `<audio>` element connected with `createMediaElementSource`, so long tracks stream instead of being decoded into memory. The next track starts 7 seconds before the current one ends. Crossfades are exponential: 4 seconds on a mood change (2.5 seconds into `war`), 6 seconds between calm tracks, 3 seconds between war tracks.
+- Muffling: while the in-game menu or the pause banner is open, the music low-pass filter glides to 700 Hz in 0.6 seconds and back to 20 kHz on close.
+- Ducking: loud events lower the music for 1.4 seconds when they happen on screen: alarm 6 dB, explosion 3 dB, HQ or fortress explosion 6 dB, capture 4 dB.
+- Stereo position: an event at world position (x, y) is converted to screen space with the camera. Pan is 0.7 times the horizontal offset from the centre, limited to plus or minus 0.85. Inside 1.1 half-screens from the centre the gain is 1, beyond it `1 / (1 + 3·(d-1.1)²)`; below 0.03 the sound is skipped. Sounds outside the view get 0.25 extra reverb so they feel distant.
+- Limits: at most 24 simultaneous synthesized voices, and a minimum interval per sound (for example 55 ms for lasers, 2.5 s for the alarm).
+- Variation: samples play at a random rate between 0.94 and 1.06 and pick a random variant (three explosions); synthesized sounds randomise pitch on every call.
+- Unlock: browsers allow audio only after a user gesture, so the context is created and resumed on the first `pointerdown`, `keydown` or `touchstart`. When the tab is hidden the master gain fades to 0 in 0.6 seconds and back on return.
+
+| Sound | Trigger | Source |
+|---|---|---|
+| click | any button, tool, tab | synthesized sine blip with a high-passed noise tick |
+| hover | pointer over a building button | synthesized short high sine |
+| select | selecting a building, flag or road | synthesized two-note triangle chime |
+| place | building order accepted | synthesized sub thump, rising tone and noise burst |
+| road | road accepted | synthesized band-pass noise sweep with a saw glide |
+| flag | flag placed or road started | synthesized FM metallic ping |
+| demolish | demolish accepted | synthesized low-passed noise with a falling sine |
+| err | rejected action | synthesized two descending detuned squares |
+| newsite | any construction site appears | synthesized rising triangle |
+| chime | own building completed | `sfx_built.mp3`, synthesized bell chord as fallback |
+| laser | every shot in a visible duel | synthesized saw and square down-sweep through a band-pass |
+| alarm | own building under attack, lost, HQ lost | `sfx_alarm.mp3`, synthesized klaxon as fallback |
+| boom | building destroyed | `sfx_explosion1..3.mp3`, synthesized noise and sub drop as fallback |
+| bigboom | HQ or fortress destroyed | the same explosions slowed to 0.78 to 0.86 of their rate, louder |
+| capture | building changes owner, attack order sent | `sfx_capture.mp3`, synthesized rising arpeggio as fallback |
+| chat | chat message from another player | synthesized two-note sine |
+| win | enemy HQ destroyed | synthesized rising triangle arpeggio |
+
+### 19.3 Controls and settings
+
+- ♪ button in the top bar and in the main menu, and the key `M`, toggle the music.
+- The in-game menu has music and effects switches with a volume slider each.
+- Local storage keys: `nx_music` (music on or off), `nx_sound` (effects on or off), `nx_mvol` (music volume, default 0.55), `nx_svol` (effects volume, default 0.8).
+
+### 19.4 Production pipeline
+
+1. Composition prompts (`audio/gen.py`): every track prompt names mood, tempo, key, instruments, the arc of the piece and how it should evolve, plus a shared world description (Kessaria IV, robot colony, hypnotic, evolves every 16 bars, no vocals, no lyrics). No artist names are used.
+2. Generation on Higgsfield: Sonilo Music (`sonilo_music`, duration in seconds, 7.5 credits per 120 s) for the tracks and stings, Seed Audio (`seed_audio`, WAV 44.1 kHz) for the effects and the ambience. Jobs run one after another, finished files are skipped, job JSON is kept in `audio/jobs/`.
+3. Checks before use: a local whisper.cpp transcription of every track must return only music tags (no words), and spectrograms from FFmpeg (`showspectrumpic`) were reviewed for structure, gaps, clipping and abrupt endings. A one minute test track and four test effects were generated first.
+4. Processing (`audio/process.py`, FFmpeg): leading silence removed, EBU R128 loudness normalisation (`loudnorm`, menu and calm -19 to -18 LUFS, war -17, stings -16 to -17, true peak -1.5 dB), 0.6 s fade in and a 5 s fade out (2.5 s for stings), MP3 160 kbps. Effects are peak normalised to -1 dBFS with a 0.35 s fade out, MP3 128 kbps. The ambience becomes a seamless loop: its last 3 seconds are crossfaded into its head and it is stored as mono 24 kHz WAV, because MP3 encoder padding would leave a gap at the loop point.
+5. `public/assets/audio/manifest.json` lists tracks per mood with title and length, the stings and the effect files. nginx serves `/assets/audio/` from disk with range requests and the same 7 day cache as the other assets.
